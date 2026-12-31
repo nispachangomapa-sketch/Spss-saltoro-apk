@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Siachen Public School Saltoro - School Management Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script>
+tailwind.config = {
+theme: {
+extend: {
+colors: {
+navy: { 800: '#0f2544', 900: '#0a192f' },
+emerald: { 500: '#10b981', 600: '#059669', 700: '#047857' }
+},
+fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+}
+}
+}
+</script>
+<style>
+body { font-family: 'Inter', system-ui, sans-serif; background-color: #f1f5f9; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(6px); }
+to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+@media print {
+body * { visibility: hidden; }
+.printable-area, .printable-area * { visibility: visible; }
+.printable-area {
+position: absolute; left: 0; top: 0; width: 100%;
+box-shadow: none !important; border: 1px solid #000 !important; background: #fff !important;
+}
+.no-print { display: none !important; }
+}
+</style>
+</head>
+<body class="text-slate-800 antialiased pb-24">
+
+<div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+<div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4 text-center animate-fade-in">
+<div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-xl">
+<i class="fa-solid fa-triangle-exclamation"></i>
+</div>
+<div>
+<h3 class="font-bold text-navy-900 text-base">Are you sure?</h3>
+<p id="confirmMessage" class="text-xs text-slate-600 mt-1">This record will be permanently deleted.</p>
+</div>
+<div class="flex gap-2">
+<button type="button" id="confirmYesBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">Yes, Confirm</button>
+<button type="button" id="confirmCancelBtn" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl text-xs font-bold transition">Cancel</button>
+</div>
+</div>
+</div>
+
+<div id="adminLoginModal" class="fixed inset-0 bg-navy-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+<form id="adminLoginForm" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-fade-in">
+<div class="text-center space-y-1">
+<div class="w-12 h-12 rounded-full bg-navy-900 text-emerald-400 flex items-center justify-center mx-auto text-xl mb-2">
+<i class="fa-solid fa-lock"></i>
+</div>
+<h3 class="font-bold text-navy-900 text-lg">Admin Portal Login</h3>
+<p class="text-xs text-slate-500">Default password: <strong>admin123</strong></p>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Admin Password</label>
+<input type="password" id="adminPasswordInput" required placeholder="Enter password..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+<p id="loginErrorMsg" class="text-xs text-red-600 mt-1.5 hidden">Incorrect password. Please try again.</p>
+</div>
+<div class="flex gap-2">
+<button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">Unlock Admin</button>
+<button type="button" id="closeLoginBtn" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl text-xs font-bold transition">Cancel</button>
+</div>
+</form>
+</div>
+
+<div id="settingsModal" class="fixed inset-0 bg-navy-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+<form id="settingsForm" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-fade-in">
+<div class="text-center space-y-1">
+<div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-xl mb-2">
+<i class="fa-solid fa-gear"></i>
+</div>
+<h3 class="font-bold text-navy-900 text-lg">Admin Settings</h3>
+<p class="text-xs text-slate-500">Change password, upload custom logo, or backup data.</p>
+</div>
+<div class="space-y-2.5">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+<input type="password" id="currentPwdInput" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+<input type="password" id="newPwdInput" required minlength="4" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
+</div>
+<p id="settingsErrorMsg" class="text-xs text-red-600 hidden"></p>
+</div>
+<div class="flex gap-2">
+<button type="submit" class="flex-1 bg-navy-900 hover:bg-navy-800 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">Save Password</button>
+<button type="button" id="closeSettingsBtn" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl text-xs font-bold transition">Close</button>
+</div>
+<div class="pt-2 border-t border-slate-200 space-y-2">
+<label class="block w-full bg-slate-100 text-navy-900 border border-slate-200 py-2 rounded-xl text-xs font-semibold text-center cursor-pointer">
+Upload School Logo Image
+<input type="file" id="logoUploadInput" accept="image/*" class="hidden">
+</label>
+<div class="flex gap-2">
+<button type="button" id="exportBackupBtn" class="flex-1 bg-emerald-50 text-emerald-800 border border-emerald-200 py-2 rounded-xl text-xs font-semibold">Export Backup</button>
+<label class="flex-1 bg-slate-100 text-slate-800 border border-slate-200 py-2 rounded-xl text-xs font-semibold text-center cursor-pointer">
+Import Backup
+<input type="file" id="importBackupInput" accept=".json" class="hidden">
+</label>
+</div>
+<button type="button" id="resetDemoBtn" class="w-full bg-red-50 text-red-700 border border-red-200 py-2 rounded-xl text-xs font-semibold">Reset Default Data</button>
+</div>
+</form>
+</div>
+
+<div class="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto min-h-screen bg-slate-50 shadow-2xl relative flex flex-col">
+<header class="bg-navy-900 text-white sticky top-0 z-40 shadow-md no-print">
+<div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-3">
+<div class="school-logo-box w-12 h-12 rounded-full bg-white p-0.5 border-2 border-emerald-400 flex items-center justify-center shrink-0 overflow-hidden"></div>
+<div>
+<h1 class="text-sm md:text-base font-bold leading-tight text-white">Siachen Public School Saltoro</h1>
+<p class="text-[11px] text-emerald-300 leading-tight mt-0.5">Saltoro, Ghanche, Gilgit-Baltistan</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button type="button" id="settingsBtn" class="admin-only hidden w-8 h-8 rounded-full bg-navy-800 hover:bg-slate-700 text-emerald-300 items-center justify-center transition" title="Admin Settings">
+<i class="fa-solid fa-gear text-xs"></i>
+</button>
+<button type="button" id="logoutBtn" class="admin-only hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-400/30 items-center gap-1 transition">
+<i class="fa-solid fa-right-from-bracket text-[10px]"></i><span>Logout</span>
+</button>
+<span id="roleBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-700 text-slate-200 shadow">
+<i class="fa-solid fa-users text-[10px]"></i><span>Parent Portal</span>
+</span>
+</div>
+</div>
+<div class="px-4 pb-3 pt-1">
+<div class="bg-navy-800 p-1 rounded-xl flex items-center justify-between border border-white/10">
+<button type="button" id="btnRoleParent" data-role="parent" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all bg-emerald-600 text-white shadow flex items-center justify-center gap-1.5">
+<i class="fa-solid fa-users"></i><span>Parent Portal</span>
+</button>
+<button type="button" id="btnRoleAdmin" data-role="admin" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white flex items-center justify-center gap-1.5">
+<i class="fa-solid fa-lock text-[10px]" id="adminTabIcon"></i><span>Admin Portal</span>
+</button>
+</div>
+</div>
+</header>
+
+<div id="toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 hidden no-print">
+<div class="bg-navy-900 text-white px-5 py-2.5 rounded-xl shadow-2xl border border-emerald-500/40 flex items-center gap-2.5 text-xs sm:text-sm font-medium whitespace-nowrap">
+<i class="fa-solid fa-circle-check text-emerald-400"></i>
+<span id="toastMessage">Action completed successfully</span>
+</div>
+</div>
+
+<main class="flex-1 p-4 space-y-5">
+<section id="statsBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3 no-print">
+<div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-navy-900/10 text-navy-900 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+<div><p class="text-[11px] text-slate-500 font-medium">Fee Slips</p><p class="text-base font-bold text-navy-900" id="statFees">0</p></div>
+</div>
+<div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-chalkboard-user"></i></div>
+<div><p class="text-[11px] text-slate-500 font-medium">Teachers</p><p class="text-base font-bold text-emerald-700" id="statTeachers">0</p></div>
+</div>
+<div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-graduate"></i></div>
+<div><p class="text-[11px] text-slate-500 font-medium">Students</p><p class="text-base font-bold text-blue-800" id="statAdmissions">0</p></div>
+</div>
+<div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-award"></i></div>
+<div><p class="text-[11px] text-slate-500 font-medium">Results</p><p class="text-base font-bold text-amber-700" id="statResults">0</p></div>
+</div>
+</section>
+
+<!-- TAB 1: FEES -->
+<section id="tab-fees" class="tab-content animate-fade-in space-y-4">
+<div class="flex items-center justify-between flex-wrap gap-2">
+<h2 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i><span>Fee Slips, Arrears & Month-Wise Ledger</span></h2>
+<button type="button" data-toggle-form="newFeeForm" class="admin-only hidden bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold items-center gap-1.5 shadow no-print">
+<i class="fa-solid fa-plus"></i><span>New Fee Slip</span>
+</button>
+</div>
+
+<form id="newFeeForm" class="hidden admin-only bg-white rounded-2xl p-4 shadow-md border border-emerald-200 space-y-3 no-print">
+<h3 class="text-sm font-bold text-navy-900 border-b pb-2">Generate New Monthly Fee Challan</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+<input type="text" required id="fRoll" placeholder="Roll No (e.g., 105)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="fName" placeholder="Student Name" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="fFather" placeholder="Father's Name" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<select id="fClass" required class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
+<input type="number" required id="fTuition" placeholder="Tuition Fee (PKR)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="number" required id="fFund" value="200" placeholder="Exam / Misc Fund (PKR)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="number" required id="fArrears" value="0" placeholder="Previous Arrears (PKR)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<select id="fMonth" required class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
+</div>
+<div class="flex gap-2">
+<button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow">Save Fee Slip</button>
+<button type="button" data-toggle-form="newFeeForm" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold">Cancel</button>
+</div>
+</form>
+
+<!-- Admin Month-Wise Fee Ledger -->
+<div class="admin-only hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3 no-print">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+<div>
+<h3 class="text-sm font-bold text-navy-900">Month-Wise Fee Details (By Student)</h3>
+<p class="text-[11px] text-slate-500">Click any row to open its Fee Slip, enter arrears, or update payment details.</p>
+</div>
+<div class="flex flex-wrap gap-2">
+<select id="ledgerMonthFilter" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-navy-900"></select>
+<select id="ledgerStatusFilter" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-navy-900">
+<option value="all">All Statuses</option>
+<option value="paid">Paid</option>
+<option value="partial">Partial</option>
+<option value="unpaid">Unpaid</option>
+</select>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-xs border-collapse">
+<thead>
+<tr class="bg-slate-100 text-slate-700">
+<th class="text-left p-2">Student</th>
+<th class="text-left p-2">Class / Roll</th>
+<th class="text-left p-2">Month</th>
+<th class="text-right p-2">Fee+Fund</th>
+<th class="text-right p-2">Arrears</th>
+<th class="text-right p-2">Paid</th>
+<th class="text-right p-2">Balance</th>
+<th class="text-center p-2">Status</th>
+<th class="text-right p-2">Action</th>
+</tr>
+</thead>
+<tbody id="feeLedgerBody" class="divide-y divide-slate-100"></tbody>
+</table>
+</div>
+</div>
+
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3 no-print">
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+<select id="feeClassFilter" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm"></select>
+<input type="text" id="feeRollSearchInput" placeholder="Roll No (e.g., 101)..." class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+<input type="text" id="feeSearchInput" placeholder="Search by name..." class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+<select id="feeStatusFilter" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+<option value="all">All Statuses</option><option value="paid">Paid</option><option value="partial">Partial</option><option value="unpaid">Unpaid</option>
+</select>
+</div>
+<div id="feeStudentList" class="flex gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+</div>
+
+<div id="feeSlipCard" class="printable-area bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+<div class="bg-navy-900 text-white p-4 flex items-center justify-between gap-3 border-b-4 border-emerald-500">
+<div class="flex items-center gap-3">
+<div class="school-logo-box w-12 h-12 rounded-full bg-white p-0.5 shrink-0 overflow-hidden"></div>
+<div>
+<h3 class="font-bold text-base">Siachen Public School Saltoro</h3>
+<p class="text-[11px] text-slate-300">Saltoro, Ghanche, Gilgit-Baltistan | Tel: 05816-450123</p>
+</div>
+</div>
+<div class="text-right">
+<p class="text-[11px] text-emerald-300 font-medium">FEE CHALLAN / SLIP</p>
+<p class="text-xs font-bold" id="slipVoucherNo">#SPS-2027-101</p>
+</div>
+</div>
+<div class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+<div><span class="text-slate-500">Student Name:</span> <span class="font-bold text-navy-900 ml-1" id="slipName">-</span></div>
+<div><span class="text-slate-500">Father's Name:</span> <span class="font-bold text-navy-900 ml-1" id="slipFather">-</span></div>
+<div><span class="text-slate-500">Class / Roll No:</span> <span class="font-bold text-navy-900 ml-1"><span id="slipClass">-</span> (<span id="slipRoll">-</span>)</span></div>
+<div><span class="text-slate-500">Status:</span> <span id="slipStatusBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 ml-1">-</span></div>
+</div>
+<div class="p-4">
+<table class="w-full text-xs sm:text-sm border-collapse">
+<thead>
+<tr class="border-b-2 border-slate-200 text-slate-500">
+<th class="text-left py-2 font-semibold">Fee Description (<span id="slipMonth">January 2027</span>)</th>
+<th class="text-right py-2 font-semibold">Amount (PKR)</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100">
+<tr><td class="py-2.5">Monthly Tuition Fee</td><td class="py-2.5 text-right font-medium" id="slipTuition">0</td></tr>
+<tr><td class="py-2.5">Exam / Lab / Misc Fund</td><td class="py-2.5 text-right font-medium" id="slipFund">0</td></tr>
+<tr class="bg-amber-50/70"><td class="py-2.5 font-semibold text-amber-900">Previous Arrears (Balance Due)</td><td class="py-2.5 text-right font-bold text-amber-800" id="slipArrears">0</td></tr>
+<tr><td class="py-2.5 text-emerald-800 font-medium">Amount Paid</td><td class="py-2.5 text-right font-bold text-emerald-700" id="slipPaidAmount">0</td></tr>
+</tbody>
+<tfoot>
+<tr class="border-t-2 border-navy-900 bg-slate-50">
+<td class="py-3 font-bold text-navy-900 text-sm">Remaining Balance Payable</td>
+<td class="py-3 text-right font-bold text-emerald-700 text-base" id="slipTotal">PKR 0</td>
+</tr>
+</tfoot>
+</table>
+<div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex flex-wrap gap-x-6 gap-y-1">
+<span><strong>Payment Method:</strong> <span id="slipMethod">-</span></span>
+<span><strong>Payment Date:</strong> <span id="slipPayDate">-</span></span>
+<span><strong>Receipt / Note:</strong> <span id="slipNote">-</span></span>
+</div>
+</div>
+
+<!-- Admin Arrears & Payment Details Editor -->
+<form id="feePaymentEditorForm" class="admin-only hidden p-4 bg-emerald-50/50 border-t border-emerald-200 space-y-3 no-print">
+<h4 class="text-xs font-bold text-navy-900 uppercase tracking-wide">Edit Arrears & Payment Details</h4>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Arrears (PKR)</label>
+<input type="number" id="editArrears" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
+<select id="editStatus" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+<option value="unpaid">Unpaid</option>
+<option value="partial">Partial</option>
+<option value="paid">Paid</option>
+</select>
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Paid Amount (PKR)</label>
+<input type="number" id="editPaidAmount" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Method</label>
+<select id="editMethod" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+<option value="Cash">Cash</option>
+<option value="Bank Transfer">Bank Transfer</option>
+<option value="JazzCash / Easypaisa">JazzCash / Easypaisa</option>
+<option value="Challan">Challan</option>
+</select>
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Date</label>
+<input type="date" id="editPayDate" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+</div>
+</div>
+<div class="flex flex-wrap gap-2 items-center">
+<input type="text" id="editNote" placeholder="Receipt no / payment note..." class="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs">
+<button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow">Save Payment & Arrears</button>
+</div>
+</form>
+
+<div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap gap-2 no-print">
+<button type="button" id="printSlipBtn" class="flex-1 bg-navy-900 hover:bg-navy-800 text-white py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-print"></i><span>Print Slip</span></button>
+<button type="button" id="shareSlipBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-sm"></i><span>Copy for WhatsApp</span></button>
+<button type="button" id="toggleFeeStatusBtn" class="admin-only hidden bg-amber-500 hover:bg-amber-600 text-white py-2.5 px-4 rounded-xl text-xs font-semibold items-center justify-center gap-2"><i class="fa-solid fa-check-double"></i><span>Mark Full Paid</span></button>
+<button type="button" id="deleteFeeBtn" class="admin-only hidden bg-red-100 hover:bg-red-200 text-red-700 py-2.5 px-3 rounded-xl text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
+</div>
+</div>
+</section>
+
+<!-- TAB 2: RESULTS -->
+<section id="tab-results" class="tab-content hidden animate-fade-in space-y-4">
+<div class="flex items-center justify-between flex-wrap gap-2">
+<h2 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-award text-emerald-600"></i><span>Exam Results & Report Cards</span></h2>
+<div class="flex items-center gap-2 flex-wrap">
+<div class="bg-white border border-slate-200 p-1 rounded-xl flex text-xs font-semibold shadow-sm">
+<button type="button" data-exam-type="monthly" id="btnExamMonthly" class="px-3 py-1 rounded-lg bg-navy-900 text-white">Monthly</button>
+<button type="button" data-exam-type="annual" id="btnExamAnnual" class="px-3 py-1 rounded-lg text-slate-600">Annual</button>
+</div>
+<button type="button" id="downloadTemplateBtn" class="admin-only hidden bg-slate-200 hover:bg-slate-300 text-navy-900 px-3 py-1.5 rounded-xl text-xs font-semibold no-print"><i class="fa-solid fa-download mr-1"></i>CSV Template</button>
+<label class="admin-only hidden bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow cursor-pointer no-print">
+<i class="fa-solid fa-file-excel mr-1"></i>Import Excel/CSV
+<input type="file" id="importExcelResultsInput" accept=".xlsx,.xls,.csv" class="hidden">
+</label>
+<button type="button" data-toggle-form="newResultForm" class="admin-only hidden bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow no-print"><i class="fa-solid fa-plus"></i> Add Student Result</button>
+</div>
+</div>
+
+<form id="newResultForm" class="hidden admin-only bg-white rounded-2xl p-4 shadow-md border border-emerald-200 space-y-3 no-print">
+<div class="flex items-center justify-between border-b pb-2">
+<h3 class="text-sm font-bold text-navy-900">Add / Edit Student Marks (Custom Books)</h3>
+<button type="button" id="addSubjectRowBtn" class="bg-navy-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+<i class="fa-solid fa-plus mr-1"></i>Add Book
+</button>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+<input type="text" required id="rRoll" placeholder="Roll No" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="rName" placeholder="Student Name" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="rFather" placeholder="Father's Name" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<select id="rClass" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
+<select id="rType" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<option value="monthly">Monthly Test</option><option value="annual">Annual Exam</option>
+</select>
+</div>
+<div id="subjectRowsContainer" class="space-y-2"></div>
+<div class="flex gap-2 pt-1">
+<button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-semibold">Save to Class Result Sheet</button>
+<button type="button" data-toggle-form="newResultForm" class="bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold">Cancel</button>
+</div>
+</form>
+
+<div class="admin-only hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3 no-print">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+<div>
+<h3 class="text-sm font-bold text-navy-900">Class Consolidated Result Sheet (Master Sheet)</h3>
+<p class="text-[11px] text-slate-500">Excel format: Roll, Name, Father, Class, ExamType (monthly/annual), and book columns e.g. English (100).</p>
+</div>
+<div class="flex items-center gap-2">
+<select id="masterClassSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-navy-900"></select>
+<button type="button" id="printMasterSheetBtn" class="bg-navy-900 text-white px-3 py-1.5 rounded-xl text-xs font-semibold">
+<i class="fa-solid fa-print mr-1"></i>Print Sheet
+</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-xs border-collapse">
+<thead>
+<tr class="bg-slate-100 text-slate-700">
+<th class="text-left p-2">Roll</th>
+<th class="text-left p-2">Student</th>
+<th class="text-left p-2">Class</th>
+<th class="text-center p-2">Books</th>
+<th class="text-center p-2">Total</th>
+<th class="text-center p-2">%</th>
+<th class="text-center p-2">Grade</th>
+<th class="text-center p-2">Status</th>
+<th class="text-right p-2">Action</th>
+</tr>
+</thead>
+<tbody id="masterResultBody" class="divide-y divide-slate-100"></tbody>
+</table>
+</div>
+</div>
+
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3 no-print">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+<select id="resultClassFilter" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm"></select>
+<input type="text" id="resultRollSearchInput" placeholder="Roll No (e.g., 101)..." class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+<select id="resultStudentSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm"></select>
+</div>
+</div>
+
+<div id="reportCard" class="printable-area bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+<div class="bg-navy-900 text-white p-4 flex flex-col items-center text-center border-b-4 border-emerald-500">
+<div class="school-logo-box w-14 h-14 rounded-full bg-white p-0.5 mb-2 overflow-hidden"></div>
+<h3 class="font-bold text-base">Siachen Public School Saltoro</h3>
+<p class="text-xs text-emerald-300 font-semibold mt-0.5" id="reportCardExamTitle">MONTHLY TEST REPORT CARD</p>
+</div>
+<div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between text-xs sm:text-sm">
+<div><p>Student: <strong id="rcName">-</strong></p><p>Father: <strong id="rcFather">-</strong></p></div>
+<div class="text-right"><p>Class: <strong id="rcClass">-</strong></p><p>Roll: <strong id="rcRoll">-</strong></p></div>
+</div>
+<div class="p-4">
+<table class="w-full text-xs sm:text-sm border-collapse">
+<thead><tr class="bg-slate-100 text-slate-600"><th class="text-left p-2.5">Book / Subject</th><th class="text-center p-2.5">Max</th><th class="text-center p-2.5">Obtained</th><th class="text-center p-2.5">Status</th></tr></thead>
+<tbody id="rcSubjectsBody" class="divide-y divide-slate-100"></tbody>
+</table>
+<div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+<div class="bg-slate-50 p-2.5 rounded-xl border"><p class="text-[11px] text-slate-500">Total</p><p class="font-bold text-navy-900 text-sm" id="rcTotalScore">0 / 0</p></div>
+<div class="bg-slate-50 p-2.5 rounded-xl border"><p class="text-[11px] text-slate-500">Percentage</p><p class="font-bold text-blue-700 text-sm" id="rcPercentage">0%</p></div>
+<div class="bg-slate-50 p-2.5 rounded-xl border"><p class="text-[11px] text-slate-500">Grade</p><p class="font-bold text-emerald-700 text-sm" id="rcGrade">-</p></div>
+<div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200"><p class="text-[11px] text-emerald-700">Result</p><p class="font-bold text-emerald-800 text-sm" id="rcStatus">-</p></div>
+</div>
+<div class="mt-4 flex justify-end gap-2 no-print">
+<button type="button" id="deleteResultBtn" class="admin-only hidden bg-red-100 text-red-700 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
+<button type="button" id="printResultBtn" class="bg-navy-900 text-white px-4 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-print"></i> Print Report Card</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- TAB 3: ADMISSIONS & STUDENTS DIRECTORY -->
+<section id="tab-admissions" class="tab-content hidden animate-fade-in space-y-4">
+<h2 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-user-plus text-emerald-600"></i><span>Online Admissions & Students Registry</span></h2>
+<form id="admissionForm" class="bg-white rounded-2xl p-4 shadow-md border border-slate-200 space-y-3">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<input type="text" required id="admName" placeholder="Student Full Name *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+<input type="text" required id="admFather" placeholder="Father's Full Name *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+<select id="admClass" required class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm"></select>
+<input type="tel" required id="admPhone" placeholder="Contact Number *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+<input type="text" id="admBform" placeholder="B-Form / CNIC (Optional)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm sm:col-span-2">
+</div>
+<button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl text-sm font-bold shadow">Submit Admission Application</button>
+</form>
+
+<div class="admin-only hidden bg-white rounded-2xl p-4 shadow-sm border border-amber-200 space-y-3">
+<h3 class="text-sm font-bold text-navy-900 border-b pb-2">Pending Admission Applications</h3>
+<div id="admissionsList" class="space-y-2"></div>
+</div>
+
+<div class="admin-only hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+<div>
+<h3 class="text-sm font-bold text-navy-900">Enrolled Students Directory (Linked Fees & Results)</h3>
+<p class="text-[11px] text-slate-500">Change class directly, promote a whole class, or remove/delete a student.</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<select id="studentClassFilter" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-navy-900"></select>
+<input type="text" id="studentSearchInput" placeholder="Search name or roll..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+<button type="button" id="promoteClassBtn" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold">
+<i class="fa-solid fa-arrow-up-right-dots mr-1"></i>Promote Class
+</button>
+</div>
+</div>
+<div id="studentsDirectoryList" class="space-y-2.5"></div>
+</div>
+</section>
+
+<!-- TAB 4: TEACHERS -->
+<section id="tab-teachers" class="tab-content hidden animate-fade-in space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-chalkboard-user text-emerald-600"></i><span>Teachers Directory</span></h2>
+<button type="button" data-toggle-form="newTeacherForm" class="admin-only hidden bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow"><i class="fa-solid fa-plus"></i> Add Teacher</button>
+</div>
+<form id="newTeacherForm" class="hidden admin-only bg-white rounded-2xl p-4 shadow-md border border-emerald-200 space-y-3">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+<input type="text" required id="tName" placeholder="Full Name" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="tDesignation" placeholder="Designation" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="tSubject" placeholder="Subjects / Class" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="tQual" placeholder="Qualification" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="tel" required id="tPhone" placeholder="Phone Number" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<select id="tStatus" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"><option>Present</option><option>On Leave</option></select>
+</div>
+<div class="flex gap-2">
+<button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-semibold">Save Teacher</button>
+<button type="button" data-toggle-form="newTeacherForm" class="bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold">Cancel</button>
+</div>
+</form>
+<div id="teachersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+</section>
+
+<!-- TAB 5: DAILY UPDATES -->
+<section id="tab-daily" class="tab-content hidden animate-fade-in space-y-4">
+<div class="flex items-center justify-between flex-wrap gap-2">
+<h2 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-book-open-reader text-emerald-600"></i><span>Daily Updates & Attendance</span></h2>
+<button type="button" data-toggle-form="newHomeworkForm" class="admin-only hidden bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow"><i class="fa-solid fa-plus"></i> Post Homework</button>
+</div>
+<form id="newHomeworkForm" class="hidden admin-only bg-white rounded-2xl p-4 shadow-md border border-emerald-200 space-y-3">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+<select id="hwClass" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
+<input type="text" required id="hwSubject" placeholder="Subject" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="date" required id="hwDate" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+<input type="text" required id="hwTask" placeholder="Homework details..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 sm:col-span-3">
+</div>
+<div class="flex gap-2">
+<button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-semibold">Post Homework</button>
+<button type="button" data-toggle-form="newHomeworkForm" class="bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold">Cancel</button>
+</div>
+</form>
+<div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-slate-600">Filter by Class:</span>
+<select id="dailyClassSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-semibold text-navy-900"></select>
+</div>
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+<h3 class="text-sm font-bold text-navy-900 border-b pb-2">Daily Homework Diary</h3>
+<div id="homeworkList" class="space-y-2 text-xs sm:text-sm"></div>
+</div>
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+<h3 class="text-sm font-bold text-navy-900 border-b pb-2">Student Attendance & Remarks</h3>
+<div id="attendanceList" class="divide-y divide-slate-100"></div>
+</div>
+</section>
+</main>
+
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-3xl lg:max-w-5xl bg-white border-t border-slate-200 shadow-2xl z-40 no-print">
+<div class="grid grid-cols-5 h-16">
+<button type="button" data-tab="fees" id="nav-fees" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-600 font-bold"><i class="fa-solid fa-file-invoice-dollar text-lg"></i><span class="text-[10px]">Fees</span></button>
+<button type="button" data-tab="results" id="nav-results" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-award text-lg"></i><span class="text-[10px]">Results</span></button>
+<button type="button" data-tab="admissions" id="nav-admissions" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-user-plus text-lg"></i><span class="text-[10px]">Admissions</span></button>
+<button type="button" data-tab="teachers" id="nav-teachers" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-chalkboard-user text-lg"></i><span class="text-[10px]">Teachers</span></button>
+<button type="button" data-tab="daily" id="nav-daily" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-book-open-reader text-lg"></i><span class="text-[10px]">Updates</span></button>
+</div>
+</nav>
+</div>
+
+<script>
+(function () {
+var DB_KEY = 'sps_saltoro_local_db_v11';
+var ALL_CLASSES = ['Nursery', 'Prep', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8'];
+var MONTHS = ['January 2027', 'February 2027', 'March 2027', 'April 2027', 'May 2027', 'June 2027', 'July 2027', 'August 2027', 'September 2027', 'October 2027', 'November 2027', 'December 2027'];
+var uid = function () { return 'id_' + Math.random().toString(36).slice(2, 10); };
+var byId = function (id) { return document.getElementById(id); };
+
+function nextClassName(cls) {
+var idx = ALL_CLASSES.indexOf(cls);
+if (idx === -1) return 'Grade 1';
+return idx < ALL_CLASSES.length - 1 ? ALL_CLASSES[idx + 1] : 'Graduated (8th)';
+}
+
+function populateClassSelects() {
+var configs = [
+{ id: 'fClass', includeAll: false },
+{ id: 'feeClassFilter', includeAll: true },
+{ id: 'rClass', includeAll: false },
+{ id: 'masterClassSelect', includeAll: true },
+{ id: 'resultClassFilter', includeAll: true },
+{ id: 'admClass', includeAll: false },
+{ id: 'studentClassFilter', includeAll: true },
+{ id: 'hwClass', includeAll: false },
+{ id: 'dailyClassSelect', includeAll: true }
+ ];
+configs.forEach(function (cfg) {
+var el = byId(cfg.id);
+if (!el) return;
+var prev = el.value;
+var html = cfg.includeAll ? '<option value="all">All Classes</option>' : '';
+ALL_CLASSES.forEach(function (cls) { html += '<option value="' + cls + '">' + cls + '</option>'; });
+el.innerHTML = html;
+if (prev && (prev === 'all' || ALL_CLASSES.indexOf(prev) !== -1)) el.value = prev;
+});
+
+var fMonth = byId('fMonth');
+if (fMonth && !fMonth.options.length) {
+fMonth.innerHTML = MONTHS.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('');
+}
+var lMonth = byId('ledgerMonthFilter');
+if (lMonth) {
+var prevM = lMonth.value || 'all';
+lMonth.innerHTML = '<option value="all">All Months</option>' + MONTHS.map(function (m) { return '<option value="
