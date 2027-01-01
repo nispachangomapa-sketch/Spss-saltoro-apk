@@ -15,6 +15,7 @@ jobs:
           java-version: 17
       - run: npm install @capacitor/core @capacitor/cli @capacitor/android
       - run: npx cap add android
+      - run: npx cap copy android
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
