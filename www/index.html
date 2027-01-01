@@ -1465,7 +1465,6 @@ else if (target.dataset.attId) { var o = ['Present', 'Absent', 'On Leave']; for 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { bindEvents(); renderAll(); });
 else { bindEvents(); renderAll(); }
 })();
-</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -1489,35 +1488,21 @@ else { bindEvents(); renderAll(); }
   var rtdb = firebase.database();
   var lastCloudJson = "";
 
-  function showSyncStatus(msg, isError) {
-    var box = document.getElementById("fbSyncStatusBox");
-    if (!box) return;
-    box.textContent = msg;
-    box.style.background = isError ? "#991b1b" : "#065f46";
-    box.style.color = "#ffffff";
-  }
-
-  function pushLocalDbToCloud(isManualTest) {
+  function pushLocalDbToCloud() {
     var raw = localStorage.getItem(LOCAL_DB_KEY);
+    if (!raw) return;
     var payload;
     try {
-      payload = raw ? JSON.parse(raw) : { ping: Date.now() };
+      payload = JSON.parse(raw);
     } catch (e) {
-      payload = { raw: raw || "", ping: Date.now() };
-    }
-    if (isManualTest) {
-      payload._testSyncAt = new Date().toISOString();
+      return;
     }
     var serialized = JSON.stringify(payload);
     lastCloudJson = serialized;
 
-    rtdb.ref(CLOUD_REF_PATH).set(payload)
-      .then(function () {
-        showSyncStatus("Firebase Synced: " + new Date().toLocaleTimeString(), false);
-      })
-      .catch(function (err) {
-        showSyncStatus("Sync Error: " + (err && err.message ? err.message : err), true);
-      });
+    rtdb.ref(CLOUD_REF_PATH).set(payload).catch(function (err) {
+      console.error("Firebase sync error:", err);
+    });
   }
 
   var origSetItem = localStorage.setItem.bind(localStorage);
@@ -1525,7 +1510,7 @@ else { bindEvents(); renderAll(); }
     origSetItem(key, value);
     if (key === LOCAL_DB_KEY && value !== lastCloudJson) {
       lastCloudJson = value;
-      pushLocalDbToCloud(false);
+      pushLocalDbToCloud();
     }
   };
 
@@ -1537,37 +1522,6 @@ else { bindEvents(); renderAll(); }
     lastCloudJson = serialized;
     origSetItem(LOCAL_DB_KEY, serialized);
   });
-
-  function mountTestButton() {
-    if (document.getElementById("fbSyncTestBtn")) return;
-    var wrap = document.createElement("div");
-    wrap.style.cssText = "position:fixed;bottom:76px;right:12px;z-index:9999;display:flex;flex-direction:column;gap:6px;align-items:flex-end;";
-
-    var status = document.createElement("div");
-    status.id = "fbSyncStatusBox";
-    status.textContent = "Firebase Ready";
-    status.style.cssText = "font-size:11px;padding:4px 8px;border-radius:8px;background:#0f172a;color:#e2e8f0;box-shadow:0 4px 12px rgba(0,0,0,.25);";
-
-    var btn = document.createElement("button");
-    btn.id = "fbSyncTestBtn";
-    btn.type = "button";
-    btn.textContent = "Test Firebase Sync";
-    btn.style.cssText = "font-size:12px;font-weight:700;padding:8px 12px;border-radius:10px;border:none;background:#059669;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.3);";
-    btn.addEventListener("click", function () {
-      showSyncStatus("Pushing to Firebase...", false);
-      pushLocalDbToCloud(true);
-    });
-
-    wrap.appendChild(status);
-    wrap.appendChild(btn);
-    document.body.appendChild(wrap);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountTestButton);
-  } else {
-    mountTestButton();
-  }
 })();
 </script>
 </body>
