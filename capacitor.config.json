@@ -1,9 +1,5 @@
 {
   "appId": "pk.siachenpublic.saltoro",
   "appName": "Siachen Public School",
-  "webDir": "www",
-  "server": {
-    "url": "https://siachenapp.liveblog365.com/app/",
-    "cleartext": false
-  }
+  "webDir": "www"
 }
