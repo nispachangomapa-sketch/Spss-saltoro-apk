@@ -194,16 +194,39 @@ Import Backup
 </div>
 
 <form id="newFeeForm" class="hidden admin-only bg-white rounded-2xl p-4 shadow-md border border-emerald-200 space-y-3 no-print">
-<h3 class="text-sm font-bold text-navy-900 border-b pb-2">Generate New Monthly Fee Challan</h3>
+<div class="flex items-center justify-between border-b pb-2">
+<h3 class="text-sm font-bold text-navy-900">Generate New Monthly Fee Challan</h3>
+<span id="newFeeTotalPreview" class="text-xs font-bold text-emerald-700">Gross Total: PKR 0</span>
+</div>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
 <input type="text" required id="fRoll" placeholder="Roll No (e.g., 105)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
 <input type="text" required id="fName" placeholder="Student Name" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
 <input type="text" required id="fFather" placeholder="Father's Name" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
 <select id="fClass" required class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
-<input type="number" required id="fTuition" placeholder="Tuition Fee (PKR)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-<input type="number" required id="fFund" value="200" placeholder="Exam / Misc Fund (PKR)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-<input type="number" required id="fArrears" value="0" placeholder="Previous Arrears (PKR)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-<select id="fMonth" required class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Tuition Fee (PKR)</label>
+<input type="number" min="0" required id="fTuition" value="1200" placeholder="Tuition Fee" class="new-fee-calc w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Dues / Arrears (PKR)</label>
+<input type="number" min="0" required id="fArrears" value="0" placeholder="Previous Arrears" class="new-fee-calc w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Examination Fee (PKR)</label>
+<input type="number" min="0" required id="fExam" value="0" placeholder="Examination Fee" class="new-fee-calc w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Transport Fee (PKR)</label>
+<input type="number" min="0" required id="fTransport" value="0" placeholder="Transport Fee" class="new-fee-calc w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Misc / Lab Fund (PKR)</label>
+<input type="number" min="0" required id="fFund" value="200" placeholder="Misc Fund" class="new-fee-calc w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Billing Month</label>
+<select id="fMonth" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
+</div>
 </div>
 <div class="flex gap-2">
 <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow">Save Fee Slip</button>
@@ -216,7 +239,7 @@ Import Backup
 <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
 <div>
 <h3 class="text-sm font-bold text-navy-900">Month-Wise Fee Details (By Student)</h3>
-<p class="text-[11px] text-slate-500">Click any row to open its Fee Slip, enter arrears, or update payment details.</p>
+<p class="text-[11px] text-slate-500">Click any row to open its Fee Slip, enter dues/exam/transport fees, or update payment details.</p>
 </div>
 <div class="flex flex-wrap gap-2">
 <select id="ledgerMonthFilter" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-navy-900"></select>
@@ -235,8 +258,10 @@ Import Backup
 <th class="text-left p-2">Student</th>
 <th class="text-left p-2">Class / Roll</th>
 <th class="text-left p-2">Month</th>
-<th class="text-right p-2">Fee+Fund</th>
-<th class="text-right p-2">Arrears</th>
+<th class="text-right p-2">Tuition</th>
+<th class="text-right p-2">Dues</th>
+<th class="text-right p-2">Exam</th>
+<th class="text-right p-2">Transport</th>
 <th class="text-right p-2">Paid</th>
 <th class="text-right p-2">Balance</th>
 <th class="text-center p-2">Status</th>
@@ -289,9 +314,12 @@ Import Backup
 </tr>
 </thead>
 <tbody class="divide-y divide-slate-100">
-<tr><td class="py-2.5">Monthly Tuition Fee</td><td class="py-2.5 text-right font-medium" id="slipTuition">0</td></tr>
-<tr><td class="py-2.5">Exam / Lab / Misc Fund</td><td class="py-2.5 text-right font-medium" id="slipFund">0</td></tr>
-<tr class="bg-amber-50/70"><td class="py-2.5 font-semibold text-amber-900">Previous Arrears (Balance Due)</td><td class="py-2.5 text-right font-bold text-amber-800" id="slipArrears">0</td></tr>
+<tr><td class="py-2.5">Tuition Fee</td><td class="py-2.5 text-right font-medium" id="slipTuition">0</td></tr>
+<tr class="bg-amber-50/70"><td class="py-2.5 font-semibold text-amber-900">Dues / Previous Arrears</td><td class="py-2.5 text-right font-bold text-amber-800" id="slipArrears">0</td></tr>
+<tr><td class="py-2.5">Examination Fee</td><td class="py-2.5 text-right font-medium" id="slipExam">0</td></tr>
+<tr><td class="py-2.5">Transport Fee</td><td class="py-2.5 text-right font-medium" id="slipTransport">0</td></tr>
+<tr><td class="py-2.5 text-slate-600">Exam / Lab / Misc Fund</td><td class="py-2.5 text-right font-medium" id="slipFund">0</td></tr>
+<tr class="bg-slate-50/80"><td class="py-2.5 font-semibold text-navy-900">Gross Fee Total</td><td class="py-2.5 text-right font-bold text-navy-900" id="slipGrossTotal">0</td></tr>
 <tr><td class="py-2.5 text-emerald-800 font-medium">Amount Paid</td><td class="py-2.5 text-right font-bold text-emerald-700" id="slipPaidAmount">0</td></tr>
 </tbody>
 <tfoot>
@@ -308,13 +336,31 @@ Import Backup
 </div>
 </div>
 
-<!-- Admin Arrears & Payment Details Editor -->
+<!-- Admin Fee Breakdown, Arrears & Payment Details Editor -->
 <form id="feePaymentEditorForm" class="admin-only hidden p-4 bg-emerald-50/50 border-t border-emerald-200 space-y-3 no-print">
-<h4 class="text-xs font-bold text-navy-900 uppercase tracking-wide">Edit Arrears & Payment Details</h4>
+<h4 class="text-xs font-bold text-navy-900 uppercase tracking-wide">Edit Tuition, Dues, Exam, Transport & Payment Details</h4>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Tuition Fee (PKR)</label>
+<input type="number" id="editTuition" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Dues / Arrears (PKR)</label>
+<input type="number" id="editArrears" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Examination Fee (PKR)</label>
+<input type="number" id="editExam" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Transport Fee (PKR)</label>
+<input type="number" id="editTransport" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+</div>
+</div>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
 <div>
-<label class="block text-[11px] font-semibold text-slate-600 mb-1">Arrears (PKR)</label>
-<input type="number" id="editArrears" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+<label class="block text-[11px] font-semibold text-slate-600 mb-1">Misc Fund (PKR)</label>
+<input type="number" id="editFund" min="0" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
 </div>
 <div>
 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
@@ -344,7 +390,7 @@ Import Backup
 </div>
 <div class="flex flex-wrap gap-2 items-center">
 <input type="text" id="editNote" placeholder="Receipt no / payment note..." class="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs">
-<button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow">Save Payment & Arrears</button>
+<button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow">Save Fee & Payment Details</button>
 </div>
 </form>
 
@@ -580,6 +626,11 @@ var MONTHS = ['January 2027', 'February 2027', 'March 2027', 'April 2027', 'May 
 var uid = function () { return 'id_' + Math.random().toString(36).slice(2, 10); };
 var byId = function (id) { return document.getElementById(id); };
 
+function toNonNegNum(val) {
+var n = Number(val);
+return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
 function nextClassName(cls) {
 var idx = ALL_CLASSES.indexOf(cls);
 if (idx === -1) return 'Grade 1';
@@ -628,8 +679,8 @@ students: [
 { id: 's2', roll: '102', name: 'Fatima Zahra', father: 'Muhammad Ibrahim', class: 'Grade 5', phone: '0345-2222222', bform: '-', source: 'Existing', session: '2026-27' }
 ],
 fees: [
-{ id: 'f1', studentId: 's1', roll: '101', name: 'Ahmed Ali', father: 'Ghulam Hussain', class: 'Grade 8', tuition: 1500, fund: 200, arrears: 1500, month: 'January 2027', status: 'partial', paidAmount: 1000, paid: false, paymentMethod: 'Cash', paymentDate: '2027-01-01', paymentNote: 'Rcpt #12', attendance: 'Present', performance: 'Excellent class participation.' },
-{ id: 'f2', studentId: 's2', roll: '102', name: 'Fatima Zahra', father: 'Muhammad Ibrahim', class: 'Grade 5', tuition: 1200, fund: 150, arrears: 0, month: 'January 2027', status: 'paid', paidAmount: 1350, paid: true, paymentMethod: 'Bank Transfer', paymentDate: '2027-01-01', paymentNote: 'Online', attendance: 'Present', performance: 'Neat handwriting.' }
+{ id: 'f1', studentId: 's1', roll: '101', name: 'Ahmed Ali', father: 'Ghulam Hussain', class: 'Grade 8', tuition: 1500, arrears: 1500, examFee: 0, transportFee: 0, fund: 200, month: 'January 2027', status: 'partial', paidAmount: 1000, paid: false, paymentMethod: 'Cash', paymentDate: '2027-01-01', paymentNote: 'Rcpt #12', attendance: 'Present', performance: 'Excellent class participation.' },
+{ id: 'f2', studentId: 's2', roll: '102', name: 'Fatima Zahra', father: 'Muhammad Ibrahim', class: 'Grade 5', tuition: 1200, arrears: 0, examFee: 0, transportFee: 0, fund: 150, month: 'January 2027', status: 'paid', paidAmount: 1350, paid: true, paymentMethod: 'Bank Transfer', paymentDate: '2027-01-01', paymentNote: 'Online', attendance: 'Present', performance: 'Neat handwriting.' }
 ],
 teachers: [
 { id: 't1', name: 'Muhammad Aslam', designation: 'Principal / Senior Teacher', subject: 'Math & Science (Grade 8)', qual: 'M.Sc / B.Ed', phone: '0345-5123456', status: 'Present' },
@@ -674,10 +725,22 @@ homework: [
 function cloneDefaultDB() { return JSON.parse(JSON.stringify(defaultDB)); }
 
 function normalizeFee(f) {
-var gross = (+f.tuition || 0) + (+f.fund || 0) + (+f.arrears || 0);
+var b = f.breakdown || {};
+var tuition = toNonNegNum(f.tuition !== undefined ? f.tuition : b.tuition);
+var arrears = toNonNegNum(f.arrears !== undefined ? f.arrears : b.dues);
+var examFee = toNonNegNum(f.examFee !== undefined ? f.examFee : (f.exam !== undefined ? f.exam : b.exam));
+var transportFee = toNonNegNum(f.transportFee !== undefined ? f.transportFee : (f.transport !== undefined ? f.transport : b.transport));
+var fund = toNonNegNum(f.fund !== undefined ? f.fund : b.fund);
+var gross = tuition + arrears + examFee + transportFee + fund;
 var status = f.status || (f.paid ? 'paid' : 'unpaid');
-var paidAmount = f.paidAmount !== undefined ? +f.paidAmount : (status === 'paid' ? gross : 0);
+var paidAmount = f.paidAmount !== undefined ? toNonNegNum(f.paidAmount) : (status === 'paid' ? gross : 0);
 return Object.assign({}, f, {
+tuition: tuition,
+arrears: arrears,
+examFee: examFee,
+transportFee: transportFee,
+fund: fund,
+breakdown: { tuition: tuition, dues: arrears, exam: examFee, transport: transportFee, fund: fund },
 status: status,
 paidAmount: paidAmount,
 paid: status === 'paid',
@@ -687,9 +750,24 @@ paymentNote: f.paymentNote || ''
 });
 }
 
+function feeGrossTotal(f) {
+return toNonNegNum(f.tuition) + toNonNegNum(f.arrears) + toNonNegNum(f.examFee) + toNonNegNum(f.transportFee) + toNonNegNum(f.fund);
+}
+
 function feeBalance(f) {
-var gross = (+f.tuition || 0) + (+f.fund || 0) + (+f.arrears || 0);
-return Math.max(0, gross - (+f.paidAmount || 0));
+return Math.max(0, feeGrossTotal(f) - toNonNegNum(f.paidAmount));
+}
+
+function refreshNewFeePreview() {
+var el = byId('newFeeTotalPreview');
+if (!el) return;
+var total =
+toNonNegNum(byId('fTuition')?.value) +
+toNonNegNum(byId('fArrears')?.value) +
+toNonNegNum(byId('fExam')?.value) +
+toNonNegNum(byId('fTransport')?.value) +
+toNonNegNum(byId('fFund')?.value);
+el.innerText = 'Gross Total: PKR ' + total.toLocaleString();
 }
 
 function normalizeResult(r) {
@@ -770,6 +848,7 @@ boxes[i].innerHTML = db.customLogo
 
 function saveDB() {
 linkStudentsFromRecords(db);
+db.fees = (db.fees || []).map(normalizeFee);
 try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
 renderAll();
 }
@@ -806,6 +885,7 @@ function toggleForm(id) {
 var el = byId(id);
 if (!el) return;
 el.classList.toggle('hidden');
+if (id === 'newFeeForm' && !el.classList.contains('hidden')) refreshNewFeePreview();
 if (id === 'newResultForm' && !el.classList.contains('hidden') && !byId('subjectRowsContainer').children.length) resetSubjectRows();
 }
 
@@ -883,20 +963,23 @@ return (mFilter === 'all' || f.month === mFilter) &&
 (!q || String(f.name).toLowerCase().indexOf(q) !== -1 || String(f.roll).toLowerCase().indexOf(q) !== -1);
 });
 if (!list.length) {
-body.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">No fee records match the selected filter.</td></tr>';
+body.innerHTML = '<tr><td colspan="11" class="p-4 text-center text-slate-500">No fee records match the selected filter.</td></tr>';
 return;
 }
-body.innerHTML = list.map(function (f) {
-var st = f.status || (f.paid ? 'paid' : 'unpaid');
+body.innerHTML = list.map(function (rawF) {
+var f = normalizeFee(rawF);
+var st = f.status;
 var bal = feeBalance(f);
 var badgeClass = st === 'paid' ? 'bg-emerald-100 text-emerald-700' : (st === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700');
 return '<tr class="' + (f.id === selectedFeeDocId ? 'bg-emerald-50/60' : '') + '">' +
 '<td class="p-2 font-bold text-navy-900">' + f.name + '</td>' +
 '<td class="p-2">' + f.class + ' (' + f.roll + ')</td>' +
 '<td class="p-2 font-semibold">' + (f.month || '-') + '</td>' +
-'<td class="p-2 text-right">' + ((+f.tuition || 0) + (+f.fund || 0)).toLocaleString() + '</td>' +
-'<td class="p-2 text-right text-amber-800 font-semibold">' + (+f.arrears || 0).toLocaleString() + '</td>' +
-'<td class="p-2 text-right text-emerald-700 font-semibold">' + (+f.paidAmount || 0).toLocaleString() + '</td>' +
+'<td class="p-2 text-right">' + f.tuition.toLocaleString() + '</td>' +
+'<td class="p-2 text-right text-amber-800 font-semibold">' + f.arrears.toLocaleString() + '</td>' +
+'<td class="p-2 text-right">' + f.examFee.toLocaleString() + '</td>' +
+'<td class="p-2 text-right text-blue-800 font-semibold">' + f.transportFee.toLocaleString() + '</td>' +
+'<td class="p-2 text-right text-emerald-700 font-semibold">' + f.paidAmount.toLocaleString() + '</td>' +
 '<td class="p-2 text-right font-bold">' + bal.toLocaleString() + '</td>' +
 '<td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ' + badgeClass + '">' + st + '</span></td>' +
 '<td class="p-2 text-right"><button type="button" data-select-fee="' + f.id + '" class="px-2.5 py-1 rounded-lg bg-navy-900 text-white font-semibold">Edit</button></td>' +
@@ -933,21 +1016,26 @@ box.appendChild(btn);
 }
 
 function renderFeeSlip() {
-var s = null;
-for (var i = 0; i < db.fees.length; i++) if (db.fees[i].id === selectedFeeDocId) s = db.fees[i];
-if (!s) s = db.fees[0];
-if (!s) return;
+var raw = null;
+for (var i = 0; i < db.fees.length; i++) if (db.fees[i].id === selectedFeeDocId) raw = db.fees[i];
+if (!raw) raw = db.fees[0];
+if (!raw) return;
+var s = normalizeFee(raw);
 selectedFeeDocId = s.id;
+var gross = feeGrossTotal(s);
 var bal = feeBalance(s);
-var status = s.status || (s.paid ? 'paid' : 'unpaid');
+var status = s.status;
 byId('slipVoucherNo').innerText = '#SPS-2027-' + s.roll;
 byId('slipName').innerText = s.name; byId('slipFather').innerText = s.father;
 byId('slipClass').innerText = s.class; byId('slipRoll').innerText = s.roll;
 byId('slipMonth').innerText = s.month || 'January 2027';
-byId('slipTuition').innerText = (+s.tuition || 0).toLocaleString();
-byId('slipFund').innerText = (+s.fund || 0).toLocaleString();
-byId('slipArrears').innerText = (+s.arrears || 0).toLocaleString();
-byId('slipPaidAmount').innerText = (+s.paidAmount || 0).toLocaleString();
+byId('slipTuition').innerText = s.tuition.toLocaleString();
+byId('slipArrears').innerText = s.arrears.toLocaleString();
+byId('slipExam').innerText = s.examFee.toLocaleString();
+byId('slipTransport').innerText = s.transportFee.toLocaleString();
+byId('slipFund').innerText = s.fund.toLocaleString();
+byId('slipGrossTotal').innerText = gross.toLocaleString();
+byId('slipPaidAmount').innerText = s.paidAmount.toLocaleString();
 byId('slipTotal').innerText = 'PKR ' + bal.toLocaleString();
 byId('slipMethod').innerText = s.paymentMethod || '-';
 byId('slipPayDate').innerText = s.paymentDate || '-';
@@ -957,10 +1045,14 @@ badge.innerText = status.toUpperCase();
 badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ml-1 ' +
 (status === 'paid' ? 'bg-emerald-100 text-emerald-700' : (status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'));
 
-if (byId('editArrears')) {
-byId('editArrears').value = +s.arrears || 0;
+if (byId('editTuition')) {
+byId('editTuition').value = s.tuition;
+byId('editArrears').value = s.arrears;
+byId('editExam').value = s.examFee;
+byId('editTransport').value = s.transportFee;
+byId('editFund').value = s.fund;
 byId('editStatus').value = status;
-byId('editPaidAmount').value = +s.paidAmount || 0;
+byId('editPaidAmount').value = s.paidAmount;
 byId('editMethod').value = s.paymentMethod || 'Cash';
 byId('editPayDate').value = s.paymentDate || '';
 byId('editNote').value = s.paymentNote || '';
@@ -1063,6 +1155,7 @@ return '<div class="py-3 flex justify-between items-center gap-2"><div><strong c
 function renderAll() {
 populateClassSelects();
 renderLogos();
+refreshNewFeePreview();
 byId('statFees').innerText = db.fees.length;
 byId('statTeachers').innerText = db.teachers.length;
 byId('statAdmissions').innerText = db.students.length;
@@ -1144,6 +1237,11 @@ populateClassSelects();
 var hwDate = byId('hwDate'); if (hwDate) hwDate.value = new Date().toISOString().split('T')[0];
 resetSubjectRows();
 
+document.querySelectorAll('.new-fee-calc').forEach(function (inp) {
+inp.addEventListener('input', refreshNewFeePreview);
+inp.addEventListener('change', refreshNewFeePreview);
+});
+
 byId('btnRoleParent').addEventListener('click', function () { applyRoleUI('parent'); });
 byId('btnRoleAdmin').addEventListener('click', function () { if (isAdminLoggedIn) applyRoleUI('admin'); else openAdminLogin(); });
 byId('logoutBtn').addEventListener('click', function () { isAdminLoggedIn = false; applyRoleUI('parent'); showToast('Logged out'); });
@@ -1211,14 +1309,19 @@ e.preventDefault(); if (!isAdminLoggedIn) return;
 for (var i = 0; i < db.fees.length; i++) {
 if (db.fees[i].id === selectedFeeDocId) {
 var f = db.fees[i];
-f.arrears = Math.max(0, +byId('editArrears').value || 0);
+f.tuition = toNonNegNum(byId('editTuition').value);
+f.arrears = toNonNegNum(byId('editArrears').value);
+f.examFee = toNonNegNum(byId('editExam').value);
+f.transportFee = toNonNegNum(byId('editTransport').value);
+f.fund = toNonNegNum(byId('editFund').value);
+f.breakdown = { tuition: f.tuition, dues: f.arrears, exam: f.examFee, transport: f.transportFee, fund: f.fund };
 f.status = byId('editStatus').value;
-f.paidAmount = Math.max(0, +byId('editPaidAmount').value || 0);
+f.paidAmount = toNonNegNum(byId('editPaidAmount').value);
 f.paid = f.status === 'paid';
 f.paymentMethod = byId('editMethod').value;
 f.paymentDate = byId('editPayDate').value;
 f.paymentNote = byId('editNote').value.trim();
-saveDB(); showToast('Arrears & payment details saved'); break;
+saveDB(); showToast('Fee breakdown & payment details saved'); break;
 }
 }
 });
@@ -1251,8 +1354,9 @@ byId('resultStudentSelect').addEventListener('change', renderReportCard);
 byId('printSlipBtn').addEventListener('click', function () { window.print(); });
 byId('printResultBtn').addEventListener('click', function () { window.print(); });
 byId('shareSlipBtn').addEventListener('click', function () {
-var s = db.fees.filter(function (x) { return x.id === selectedFeeDocId; })[0] || db.fees[0]; if (!s) return;
-var msg = 'Siachen Public School Saltoro\n' + s.name + ' (' + s.class + ' - ' + (s.month || '') + ') - Balance: PKR ' + feeBalance(s) + ' (' + (s.status || 'unpaid').toUpperCase() + ')';
+var raw = db.fees.filter(function (x) { return x.id === selectedFeeDocId; })[0] || db.fees[0]; if (!raw) return;
+var s = normalizeFee(raw);
+var msg = 'Siachen Public School Saltoro\n' + s.name + ' (' + s.class + ' - ' + (s.month || '') + ')\nTuition: ' + s.tuition + ' | Dues: ' + s.arrears + ' | Exam: ' + s.examFee + ' | Transport: ' + s.transportFee + ' | Misc: ' + s.fund + '\nBalance: PKR ' + feeBalance(s) + ' (' + (s.status || 'unpaid').toUpperCase() + ')';
 if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg);
 showToast('Copied for WhatsApp');
 });
@@ -1260,10 +1364,10 @@ byId('toggleFeeStatusBtn').addEventListener('click', function () {
 if (!isAdminLoggedIn) return;
 for (var i = 0; i < db.fees.length; i++) {
 if (db.fees[i].id === selectedFeeDocId) {
-var f = db.fees[i];
-var gross = (+f.tuition || 0) + (+f.fund || 0) + (+f.arrears || 0);
-f.status = 'paid'; f.paid = true; f.paidAmount = gross;
+var f = normalizeFee(db.fees[i]);
+f.status = 'paid'; f.paid = true; f.paidAmount = feeGrossTotal(f);
 f.paymentDate = f.paymentDate || new Date().toISOString().split('T')[0];
+db.fees[i] = f;
 saveDB(); showToast('Marked as Full Paid'); break;
 }
 }
@@ -1279,8 +1383,18 @@ e.preventDefault(); if (!isAdminLoggedIn) return;
 var roll = byId('fRoll').value.trim(), name = byId('fName').value.trim(), father = byId('fFather').value.trim(), cls = byId('fClass').value;
 var stu = db.students.filter(function (x) { return x.roll === roll && x.name.toLowerCase() === name.toLowerCase(); })[0];
 if (!stu) { stu = { id: uid(), roll: roll, name: name, father: father, class: cls, phone: '-', bform: '-', source: 'Existing', session: '2026-27' }; db.students.push(stu); }
-var item = normalizeFee({ id: uid(), studentId: stu.id, roll: roll, name: name, father: father, class: cls, tuition: +byId('fTuition').value, fund: +byId('fFund').value, arrears: +byId('fArrears').value, month: byId('fMonth').value, status: 'unpaid', paidAmount: 0, paid: false, attendance: 'Present', performance: 'New entry.' });
-db.fees.push(item); selectedFeeDocId = item.id; e.target.reset(); toggleForm('newFeeForm'); saveDB(); showToast('Fee slip saved');
+var item = normalizeFee({
+id: uid(), studentId: stu.id, roll: roll, name: name, father: father, class: cls,
+tuition: toNonNegNum(byId('fTuition').value),
+arrears: toNonNegNum(byId('fArrears').value),
+examFee: toNonNegNum(byId('fExam').value),
+transportFee: toNonNegNum(byId('fTransport').value),
+fund: toNonNegNum(byId('fFund').value),
+month: byId('fMonth').value, status: 'unpaid', paidAmount: 0, paid: false, attendance: 'Present', performance: 'New entry.'
+});
+db.fees.push(item); selectedFeeDocId = item.id; e.target.reset();
+byId('fTuition').value = 1200; byId('fArrears').value = 0; byId('fExam').value = 0; byId('fTransport').value = 0; byId('fFund').value = 200;
+toggleForm('newFeeForm'); saveDB(); showToast('Fee slip saved');
 });
 
 byId('newResultForm').addEventListener('submit', function (e) {
@@ -1324,7 +1438,7 @@ if (adm) {
 adm.status = 'Approved'; var rollNo = String(200 + db.students.length + 1);
 var stu = { id: uid(), roll: rollNo, name: adm.name, father: adm.father, class: adm.class, phone: adm.phone, bform: adm.bform, source: 'New Admission', session: '2026-27' };
 db.students.push(stu);
-var fee = normalizeFee({ id: uid(), studentId: stu.id, roll: rollNo, name: adm.name, father: adm.father, class: adm.class, tuition: 1200, fund: 200, arrears: 0, month: 'January 2027', status: 'unpaid', paidAmount: 0, paid: false, attendance: 'Present', performance: 'Newly admitted.' });
+var fee = normalizeFee({ id: uid(), studentId: stu.id, roll: rollNo, name: adm.name, father: adm.father, class: adm.class, tuition: 1200, arrears: 0, examFee: 0, transportFee: 0, fund: 200, month: 'January 2027', status: 'unpaid', paidAmount: 0, paid: false, attendance: 'Present', performance: 'Newly admitted.' });
 db.fees.push(fee); selectedFeeDocId = fee.id; saveDB(); showToast(adm.name + ' enrolled with Fee Slip');
 }
 }
