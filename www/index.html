@@ -597,7 +597,7 @@ var configs = [
 { id: 'studentClassFilter', includeAll: true },
 { id: 'hwClass', includeAll: false },
 { id: 'dailyClassSelect', includeAll: true }
- ];
+];
 configs.forEach(function (cfg) {
 var el = byId(cfg.id);
 if (!el) return;
@@ -615,4 +615,793 @@ fMonth.innerHTML = MONTHS.map(function (m) { return '<option value="' + m + '">'
 var lMonth = byId('ledgerMonthFilter');
 if (lMonth) {
 var prevM = lMonth.value || 'all';
-lMonth.innerHTML = '<option value="all">All Months</option>' + MONTHS.map(function (m) { return '<option value="
+lMonth.innerHTML = '<option value="all">All Months</option>' + MONTHS.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('');
+lMonth.value = prevM;
+}
+}
+
+var defaultDB = {
+adminPassword: 'admin123',
+customLogo: '',
+students: [
+{ id: 's1', roll: '101', name: 'Ahmed Ali', father: 'Ghulam Hussain', class: 'Grade 8', phone: '0345-1111111', bform: '-', source: 'Existing', session: '2026-27' },
+{ id: 's2', roll: '102', name: 'Fatima Zahra', father: 'Muhammad Ibrahim', class: 'Grade 5', phone: '0345-2222222', bform: '-', source: 'Existing', session: '2026-27' }
+],
+fees: [
+{ id: 'f1', studentId: 's1', roll: '101', name: 'Ahmed Ali', father: 'Ghulam Hussain', class: 'Grade 8', tuition: 1500, fund: 200, arrears: 1500, month: 'January 2027', status: 'partial', paidAmount: 1000, paid: false, paymentMethod: 'Cash', paymentDate: '2027-01-01', paymentNote: 'Rcpt #12', attendance: 'Present', performance: 'Excellent class participation.' },
+{ id: 'f2', studentId: 's2', roll: '102', name: 'Fatima Zahra', father: 'Muhammad Ibrahim', class: 'Grade 5', tuition: 1200, fund: 150, arrears: 0, month: 'January 2027', status: 'paid', paidAmount: 1350, paid: true, paymentMethod: 'Bank Transfer', paymentDate: '2027-01-01', paymentNote: 'Online', attendance: 'Present', performance: 'Neat handwriting.' }
+],
+teachers: [
+{ id: 't1', name: 'Muhammad Aslam', designation: 'Principal / Senior Teacher', subject: 'Math & Science (Grade 8)', qual: 'M.Sc / B.Ed', phone: '0345-5123456', status: 'Present' },
+{ id: 't2', name: 'Samina Bano', designation: 'Urdu Teacher', subject: 'Urdu / Islamiat', qual: 'M.A Urdu', phone: '0346-8899001', status: 'Present' }
+],
+results: [
+{
+id: 'r1', studentId: 's1', roll: '101', name: 'Ahmed Ali', father: 'Ghulam Hussain', class: 'Grade 8', type: 'monthly',
+subjects: [
+{ subject: 'English', max: 50, obtained: 42 },
+{ subject: 'Urdu', max: 50, obtained: 45 },
+{ subject: 'Mathematics', max: 50, obtained: 39 },
+{ subject: 'General Science', max: 50, obtained: 44 },
+{ subject: 'Geography', max: 50, obtained: 40 }
+]
+},
+{
+id: 'r2', studentId: 's2', roll: '102', name: 'Fatima Zahra', father: 'Muhammad Ibrahim', class: 'Grade 5', type: 'monthly',
+subjects: [
+{ subject: 'English', max: 50, obtained: 46 },
+{ subject: 'Urdu', max: 50, obtained: 44 },
+{ subject: 'Mathematics', max: 50, obtained: 48 }
+]
+},
+{
+id: 'r3', studentId: 's1', roll: '101', name: 'Ahmed Ali', father: 'Ghulam Hussain', class: 'Grade 8', type: 'annual',
+subjects: [
+{ subject: 'English', max: 100, obtained: 84 },
+{ subject: 'Urdu', max: 100, obtained: 88 },
+{ subject: 'Mathematics', max: 100, obtained: 76 },
+{ subject: 'General Science', max: 100, obtained: 82 },
+{ subject: 'Geography', max: 100, obtained: 79 }
+]
+}
+],
+admissions: [],
+homework: [
+{ id: 'h1', class: 'Grade 8', subject: 'Mathematics', date: new Date().toISOString().split('T')[0], task: 'Solve Exercise 4.2 Q1-5.' }
+]
+};
+
+function cloneDefaultDB() { return JSON.parse(JSON.stringify(defaultDB)); }
+
+function normalizeFee(f) {
+var gross = (+f.tuition || 0) + (+f.fund || 0) + (+f.arrears || 0);
+var status = f.status || (f.paid ? 'paid' : 'unpaid');
+var paidAmount = f.paidAmount !== undefined ? +f.paidAmount : (status === 'paid' ? gross : 0);
+return Object.assign({}, f, {
+status: status,
+paidAmount: paidAmount,
+paid: status === 'paid',
+paymentMethod: f.paymentMethod || 'Cash',
+paymentDate: f.paymentDate || '',
+paymentNote: f.paymentNote || ''
+});
+}
+
+function feeBalance(f) {
+var gross = (+f.tuition || 0) + (+f.fund || 0) + (+f.arrears || 0);
+return Math.max(0, gross - (+f.paidAmount || 0));
+}
+
+function normalizeResult(r) {
+var subs = Array.isArray(r.subjects) ? r.subjects.map(function (s) {
+return { subject: s.subject || 'Subject', max: +s.max || +r.max || 100, obtained: +s.obtained || 0 };
+}) : [];
+return {
+id: r.id || uid(), studentId: r.studentId || '', roll: r.roll || '', name: r.name || '', father: r.father || '',
+class: ALL_CLASSES.indexOf(r.class) !== -1 ? r.class : 'Grade 1',
+type: r.type === 'annual' ? 'annual' : 'monthly', subjects: subs
+};
+}
+
+function calcResultSummary(r) {
+var totalMax = 0, totalObt = 0;
+(r.subjects || []).forEach(function (s) { totalMax += (+s.max || 100); totalObt += (+s.obtained || 0); });
+var pct = totalMax ? Math.round((totalObt / totalMax) * 100) : 0;
+var grade = pct >= 80 ? 'A+' : pct >= 70 ? 'A' : pct >= 60 ? 'B' : pct >= 50 ? 'C' : 'F';
+var status = pct >= 40 ? 'PASS' : 'FAIL';
+return { totalMax: totalMax, totalObt: totalObt, pct: pct, grade: grade, status: status };
+}
+
+function linkStudentsFromRecords(data) {
+var students = Array.isArray(data.students) ? data.students.slice() : [];
+var byKey = function (roll, name, cls) {
+return (String(roll || '').trim() + '|' + String(name || '').trim().toLowerCase() + '|' + String(cls || '').trim());
+};
+var map = {};
+students.forEach(function (s) { map[s.id] = s; map[byKey(s.roll, s.name, s.class)] = s; });
+(data.fees || []).forEach(function (f) { var found = map[f.studentId] || map[byKey(f.roll, f.name, f.class)]; if (found) f.studentId = found.id; });
+(data.results || []).forEach(function (r) { var found = map[r.studentId] || map[byKey(r.roll, r.name, r.class)]; if (found) r.studentId = found.id; });
+data.students = students;
+return data;
+}
+
+function loadDB() {
+try {
+var raw = localStorage.getItem(DB_KEY);
+if (!raw) return cloneDefaultDB();
+var p = JSON.parse(raw);
+var data = {
+adminPassword: p.adminPassword || 'admin123',
+customLogo: typeof p.customLogo === 'string' ? p.customLogo : '',
+students: Array.isArray(p.students) ? p.students : cloneDefaultDB().students,
+fees: Array.isArray(p.fees) ? p.fees.map(normalizeFee) : cloneDefaultDB().fees,
+teachers: Array.isArray(p.teachers) ? p.teachers : cloneDefaultDB().teachers,
+results: Array.isArray(p.results) ? p.results.map(normalizeResult) : cloneDefaultDB().results,
+admissions: Array.isArray(p.admissions) ? p.admissions : [],
+homework: Array.isArray(p.homework) ? p.homework : cloneDefaultDB().homework
+};
+return linkStudentsFromRecords(data);
+} catch (e) { return cloneDefaultDB(); }
+}
+
+var db = loadDB();
+var isAdminLoggedIn = false;
+var currentExamType = 'monthly';
+var selectedFeeDocId = db.fees[0] ? db.fees[0].id : null;
+var pendingConfirm = null;
+
+function emblemMarkup() {
+return '<svg viewBox="0 0 100 100" class="w-full h-full rounded-full" aria-label="School Crest">' +
+'<circle cx="50" cy="50" r="47" fill="#ffffff" stroke="#059669" stroke-width="5"/>' +
+'<circle cx="50" cy="50" r="38" fill="none" stroke="#0a192f" stroke-width="2"/>' +
+'<path d="M50 22L24 36l26 13 26-13-26-14z" fill="#0a192f"/>' +
+'<path d="M32 45v16c0 9 8 15 18 15s18-6 18-15V45L50 54 32 45z" fill="#059669"/>' +
+'</svg>';
+}
+
+function renderLogos() {
+var boxes = document.querySelectorAll('.school-logo-box');
+for (var i = 0; i < boxes.length; i++) {
+boxes[i].innerHTML = db.customLogo
+? '<img src="' + db.customLogo + '" alt="School Logo" class="w-full h-full object-contain rounded-full">'
+: emblemMarkup();
+}
+}
+
+function saveDB() {
+linkStudentsFromRecords(db);
+try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
+renderAll();
+}
+
+function showToast(msg) {
+var t = byId('toast');
+if (!t) return;
+byId('toastMessage').innerText = msg;
+t.classList.remove('hidden');
+clearTimeout(showToast._timer);
+showToast._timer = setTimeout(function () { t.classList.add('hidden'); }, 2800);
+}
+
+function addSubjectRow(nameVal, maxVal, obtVal) {
+var wrap = byId('subjectRowsContainer');
+var row = document.createElement('div');
+row.className = 'subject-row grid grid-cols-12 gap-2 items-center text-xs';
+row.innerHTML =
+'<input type="text" required placeholder="Book / Subject Name" value="' + (nameVal || '') + '" class="sub-name col-span-6 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">' +
+'<input type="number" required min="1" placeholder="Max" value="' + (maxVal || 100) + '" class="sub-max col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center">' +
+'<input type="number" required min="0" placeholder="Obt" value="' + (obtVal !== undefined ? obtVal : '') + '" class="sub-obt col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center">' +
+'<button type="button" class="remove-sub-btn col-span-2 bg-red-50 text-red-600 border border-red-200 rounded-xl py-2 font-bold"><i class="fa-solid fa-xmark"></i></button>';
+wrap.appendChild(row);
+}
+
+function resetSubjectRows() {
+byId('subjectRowsContainer').innerHTML = '';
+addSubjectRow('English', 100, '');
+addSubjectRow('Urdu', 100, '');
+addSubjectRow('Mathematics', 100, '');
+}
+
+function toggleForm(id) {
+var el = byId(id);
+if (!el) return;
+el.classList.toggle('hidden');
+if (id === 'newResultForm' && !el.classList.contains('hidden') && !byId('subjectRowsContainer').children.length) resetSubjectRows();
+}
+
+function openConfirm(message, onConfirm) {
+byId('confirmMessage').innerText = message;
+pendingConfirm = onConfirm;
+var m = byId('confirmModal');
+m.classList.remove('hidden'); m.classList.add('flex');
+}
+function closeConfirmModal() {
+var m = byId('confirmModal');
+m.classList.add('hidden'); m.classList.remove('flex');
+pendingConfirm = null;
+}
+
+function openAdminLogin() {
+byId('adminPasswordInput').value = '';
+byId('loginErrorMsg').classList.add('hidden');
+var m = byId('adminLoginModal');
+m.classList.remove('hidden'); m.classList.add('flex');
+}
+function closeAdminLogin() {
+var m = byId('adminLoginModal');
+m.classList.add('hidden'); m.classList.remove('flex');
+}
+
+function applyRoleUI(role) {
+var unlocked = role === 'admin' && isAdminLoggedIn;
+byId('btnRoleAdmin').className = unlocked
+? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow flex items-center justify-center gap-1.5'
+: 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-300 flex items-center justify-center gap-1.5';
+byId('btnRoleParent').className = !unlocked
+? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow flex items-center justify-center gap-1.5'
+: 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-300 flex items-center justify-center gap-1.5';
+byId('roleBadge').innerHTML = unlocked
+? '<i class="fa-solid fa-unlock text-[10px]"></i><span>Admin Unlocked</span>'
+: '<i class="fa-solid fa-users text-[10px]"></i><span>Parent Portal</span>';
+var adminEls = document.querySelectorAll('.admin-only');
+for (var i = 0; i < adminEls.length; i++) {
+var el = adminEls[i];
+if (unlocked) {
+if (el.tagName !== 'FORM' || el.id === 'feePaymentEditorForm') el.classList.remove('hidden');
+if (el.id === 'settingsBtn' || el.id === 'logoutBtn') el.classList.add('inline-flex');
+} else {
+el.classList.add('hidden');
+el.classList.remove('inline-flex');
+}
+}
+renderAll();
+}
+
+function switchTab(tabId) {
+var secs = document.querySelectorAll('.tab-content');
+for (var i = 0; i < secs.length; i++) secs[i].classList.add('hidden');
+var sec = byId('tab-' + tabId);
+if (sec) sec.classList.remove('hidden');
+var btns = document.querySelectorAll('.nav-btn');
+for (var j = 0; j < btns.length; j++) btns[j].classList.remove('text-emerald-600', 'font-bold');
+var btn = byId('nav-' + tabId);
+if (btn) btn.classList.add('text-emerald-600', 'font-bold');
+}
+
+function renderFeeLedger() {
+var body = byId('feeLedgerBody');
+if (!body) return;
+var mFilter = byId('ledgerMonthFilter') ? byId('ledgerMonthFilter').value : 'all';
+var sFilter = byId('ledgerStatusFilter') ? byId('ledgerStatusFilter').value : 'all';
+var clsFilter = byId('feeClassFilter') ? byId('feeClassFilter').value : 'all';
+var q = (byId('feeSearchInput') ? byId('feeSearchInput').value : '').trim().toLowerCase();
+var list = db.fees.filter(function (f) {
+var st = f.status || (f.paid ? 'paid' : 'unpaid');
+return (mFilter === 'all' || f.month === mFilter) &&
+(sFilter === 'all' || st === sFilter) &&
+(clsFilter === 'all' || f.class === clsFilter) &&
+(!q || String(f.name).toLowerCase().indexOf(q) !== -1 || String(f.roll).toLowerCase().indexOf(q) !== -1);
+});
+if (!list.length) {
+body.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">No fee records match the selected filter.</td></tr>';
+return;
+}
+body.innerHTML = list.map(function (f) {
+var st = f.status || (f.paid ? 'paid' : 'unpaid');
+var bal = feeBalance(f);
+var badgeClass = st === 'paid' ? 'bg-emerald-100 text-emerald-700' : (st === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700');
+return '<tr class="' + (f.id === selectedFeeDocId ? 'bg-emerald-50/60' : '') + '">' +
+'<td class="p-2 font-bold text-navy-900">' + f.name + '</td>' +
+'<td class="p-2">' + f.class + ' (' + f.roll + ')</td>' +
+'<td class="p-2 font-semibold">' + (f.month || '-') + '</td>' +
+'<td class="p-2 text-right">' + ((+f.tuition || 0) + (+f.fund || 0)).toLocaleString() + '</td>' +
+'<td class="p-2 text-right text-amber-800 font-semibold">' + (+f.arrears || 0).toLocaleString() + '</td>' +
+'<td class="p-2 text-right text-emerald-700 font-semibold">' + (+f.paidAmount || 0).toLocaleString() + '</td>' +
+'<td class="p-2 text-right font-bold">' + bal.toLocaleString() + '</td>' +
+'<td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ' + badgeClass + '">' + st + '</span></td>' +
+'<td class="p-2 text-right"><button type="button" data-select-fee="' + f.id + '" class="px-2.5 py-1 rounded-lg bg-navy-900 text-white font-semibold">Edit</button></td>' +
+'</tr>';
+}).join('');
+}
+
+function filterFeeStudents() {
+var q = (byId('feeSearchInput').value || '').trim().toLowerCase();
+var rollQ = (byId('feeRollSearchInput').value || '').trim().toLowerCase();
+var cls = byId('feeClassFilter').value;
+var st = byId('feeStatusFilter').value;
+var box = byId('feeStudentList');
+box.innerHTML = '';
+var matches = db.fees.filter(function (s) {
+var status = s.status || (s.paid ? 'paid' : 'unpaid');
+return (cls === 'all' || s.class === cls) &&
+(st === 'all' || status === st) &&
+(!rollQ || String(s.roll).toLowerCase().indexOf(rollQ) !== -1) &&
+(!q || String(s.name).toLowerCase().indexOf(q) !== -1 || String(s.roll).toLowerCase().indexOf(q) !== -1);
+});
+if (matches.length && !matches.some(function (x) { return x.id === selectedFeeDocId; })) {
+selectedFeeDocId = matches[0].id;
+renderFeeSlip();
+}
+matches.forEach(function (s) {
+var btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border ' + (s.id === selectedFeeDocId ? 'bg-navy-900 text-white border-navy-900' : 'bg-slate-50 text-slate-700 border-slate-200');
+btn.innerHTML = s.name + ' <span class="opacity-75">(' + s.roll + ' • ' + (s.month || '').slice(0, 3) + ')</span>';
+btn.addEventListener('click', function () { selectedFeeDocId = s.id; renderFeeSlip(); filterFeeStudents(); renderFeeLedger(); });
+box.appendChild(btn);
+});
+}
+
+function renderFeeSlip() {
+var s = null;
+for (var i = 0; i < db.fees.length; i++) if (db.fees[i].id === selectedFeeDocId) s = db.fees[i];
+if (!s) s = db.fees[0];
+if (!s) return;
+selectedFeeDocId = s.id;
+var bal = feeBalance(s);
+var status = s.status || (s.paid ? 'paid' : 'unpaid');
+byId('slipVoucherNo').innerText = '#SPS-2027-' + s.roll;
+byId('slipName').innerText = s.name; byId('slipFather').innerText = s.father;
+byId('slipClass').innerText = s.class; byId('slipRoll').innerText = s.roll;
+byId('slipMonth').innerText = s.month || 'January 2027';
+byId('slipTuition').innerText = (+s.tuition || 0).toLocaleString();
+byId('slipFund').innerText = (+s.fund || 0).toLocaleString();
+byId('slipArrears').innerText = (+s.arrears || 0).toLocaleString();
+byId('slipPaidAmount').innerText = (+s.paidAmount || 0).toLocaleString();
+byId('slipTotal').innerText = 'PKR ' + bal.toLocaleString();
+byId('slipMethod').innerText = s.paymentMethod || '-';
+byId('slipPayDate').innerText = s.paymentDate || '-';
+byId('slipNote').innerText = s.paymentNote || '-';
+var badge = byId('slipStatusBadge');
+badge.innerText = status.toUpperCase();
+badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ml-1 ' +
+(status === 'paid' ? 'bg-emerald-100 text-emerald-700' : (status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'));
+
+if (byId('editArrears')) {
+byId('editArrears').value = +s.arrears || 0;
+byId('editStatus').value = status;
+byId('editPaidAmount').value = +s.paidAmount || 0;
+byId('editMethod').value = s.paymentMethod || 'Cash';
+byId('editPayDate').value = s.paymentDate || '';
+byId('editNote').value = s.paymentNote || '';
+}
+}
+
+function renderMasterResultSheet() {
+var body = byId('masterResultBody'); if (!body) return;
+var cls = byId('masterClassSelect').value;
+var list = db.results.filter(function (r) { return r.type === currentExamType && (cls === 'all' || r.class === cls); });
+if (!list.length) { body.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">No results in this class/exam.</td></tr>'; return; }
+body.innerHTML = list.map(function (r) {
+var sum = calcResultSummary(r);
+return '<tr><td class="p-2 font-semibold">' + r.roll + '</td><td class="p-2 font-bold text-navy-900">' + r.name + '</td><td class="p-2">' + r.class + '</td><td class="p-2 text-center">' + (r.subjects ? r.subjects.length : 0) + '</td><td class="p-2 text-center font-semibold">' + sum.totalObt + '/' + sum.totalMax + '</td><td class="p-2 text-center">' + sum.pct + '%</td><td class="p-2 text-center font-bold text-emerald-700">' + sum.grade + '</td><td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (sum.status === 'PASS' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700') + '">' + sum.status + '</span></td><td class="p-2 text-right"><button type="button" data-view-card="' + r.id + '" class="px-2.5 py-1 rounded-lg bg-navy-900 text-white font-semibold">View Card</button></td></tr>';
+}).join('');
+}
+
+function populateResultDropdown() {
+var sel = byId('resultStudentSelect'); var prev = sel.value;
+var cls = byId('resultClassFilter') ? byId('resultClassFilter').value : 'all';
+var rollQ = (byId('resultRollSearchInput') ? byId('resultRollSearchInput').value : '').trim().toLowerCase();
+sel.innerHTML = '';
+var list = db.results.filter(function (r) {
+return r.type === currentExamType && (cls === 'all' || r.class === cls) && (!rollQ || String(r.roll).toLowerCase().indexOf(rollQ) !== -1 || String(r.name).toLowerCase().indexOf(rollQ) !== -1);
+});
+if (!list.length) { var o = document.createElement('option'); o.value = ''; o.innerText = 'No matching student found'; sel.appendChild(o); return; }
+list.forEach(function (r) { var o = document.createElement('option'); o.value = r.id; o.innerText = r.name + ' - ' + r.class + ' (Roll ' + r.roll + ')'; sel.appendChild(o); });
+if (prev && list.some(function (x) { return x.id === prev; })) sel.value = prev; else sel.value = list[0].id;
+}
+
+function renderReportCard() {
+var list = db.results.filter(function (r) { return r.type === currentExamType; });
+var r = list.filter(function (x) { return x.id === byId('resultStudentSelect').value; })[0];
+byId('reportCardExamTitle').innerText = currentExamType === 'monthly' ? 'MONTHLY TEST REPORT CARD' : 'ANNUAL EXAMINATION REPORT CARD';
+var body = byId('rcSubjectsBody'); body.innerHTML = '';
+if (!r) { byId('rcName').innerText = '-'; byId('rcFather').innerText = '-'; byId('rcClass').innerText = '-'; byId('rcRoll').innerText = '-'; byId('rcTotalScore').innerText = '0 / 0'; byId('rcPercentage').innerText = '0%'; byId('rcGrade').innerText = '-'; byId('rcStatus').innerText = '-'; return; }
+byId('rcName').innerText = r.name; byId('rcFather').innerText = r.father; byId('rcClass').innerText = r.class; byId('rcRoll').innerText = r.roll;
+(r.subjects || []).forEach(function (it) {
+var max = +it.max || 100; var obt = +it.obtained || 0; var pass = (obt / max) >= 0.4;
+body.innerHTML += '<tr><td class="p-2.5">' + it.subject + '</td><td class="p-2.5 text-center">' + max + '</td><td class="p-2.5 text-center font-bold">' + obt + '</td><td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + (pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700') + '">' + (pass ? 'Pass' : 'Fail') + '</span></td></tr>';
+});
+var sum = calcResultSummary(r);
+byId('rcTotalScore').innerText = sum.totalObt + ' / ' + sum.totalMax;
+byId('rcPercentage').innerText = sum.pct + '%';
+byId('rcGrade').innerText = sum.grade;
+byId('rcStatus').innerText = sum.status;
+}
+
+function renderAdmissions() {
+var box = byId('admissionsList');
+var pending = db.admissions.filter(function (a) { return a.status !== 'Approved'; });
+box.innerHTML = pending.length ? '' : '<p class="text-xs text-slate-500 text-center py-2">No pending applications.</p>';
+pending.forEach(function (a) {
+box.innerHTML += '<div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs"><div><strong>' + a.name + '</strong> S/O ' + a.father + ' (' + a.class + ') • ' + a.phone + '</div><div class="flex gap-1.5"><span class="px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">Pending</span><button type="button" data-adm-approve="' + a.id + '" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">Approve & Enroll</button><button type="button" data-adm-del="' + a.id + '" class="px-2.5 py-1 rounded bg-red-100 text-red-700"><i class="fa-solid fa-trash"></i></button></div></div>';
+});
+}
+
+function renderStudentsDirectory() {
+var box = byId('studentsDirectoryList'); if (!box) return;
+var cls = byId('studentClassFilter') ? byId('studentClassFilter').value : 'all';
+var q = (byId('studentSearchInput') ? byId('studentSearchInput').value : '').trim().toLowerCase();
+var list = db.students.filter(function (s) {
+return (cls === 'all' || s.class === cls) && (!q || String(s.name).toLowerCase().indexOf(q) !== -1 || String(s.roll).toLowerCase().indexOf(q) !== -1 || String(s.father).toLowerCase().indexOf(q) !== -1);
+});
+if (!list.length) { box.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">No students found in this class.</p>'; return; }
+box.innerHTML = list.map(function (s) {
+var stuFees = db.fees.filter(function (f) { return f.studentId === s.id; });
+var stuResults = db.results.filter(function (r) { return r.studentId === s.id; });
+var unpaidCount = stuFees.filter(function (f) { return (f.status || (f.paid ? 'paid' : 'unpaid')) !== 'paid'; }).length;
+var firstFee = stuFees[0]; var firstRes = stuResults[0];
+var opts = ALL_CLASSES.map(function (c) { return '<option value="' + c + '"' + (c === s.class ? ' selected' : '') + '>' + c + '</option>'; }).join('');
+return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs"><div class="flex flex-wrap items-center justify-between gap-2"><div><strong class="text-navy-900 text-sm">' + s.name + '</strong> <span class="text-slate-500">S/O ' + s.father + '</span> • <span class="px-2 py-0.5 rounded bg-navy-900 text-white font-semibold">' + s.class + '</span> <span class="text-slate-600">Roll: <strong>' + s.roll + '</strong></span></div><div class="flex flex-wrap items-center gap-1.5">' +
+(firstFee ? '<button type="button" data-open-fee="' + firstFee.id + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold">Fees (' + stuFees.length + (unpaidCount ? ', ' + unpaidCount + ' due' : '') + ')</button>' : '<span class="px-2 py-1 rounded bg-slate-200 text-slate-600">No Fee</span>') +
+(firstRes ? '<button type="button" data-open-result="' + firstRes.id + '" class="px-2.5 py-1 rounded-lg bg-navy-900 text-white font-semibold">Results (' + stuResults.length + ')</button>' : '<span class="px-2 py-1 rounded bg-slate-200 text-slate-600">No Result</span>') +
+'<select data-change-class-id="' + s.id + '" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-navy-900">' + opts + '</select>' +
+'<button type="button" data-promote-student="' + s.id + '" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-semibold">Promote</button>' +
+'<button type="button" data-delete-student="' + s.id + '" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 font-semibold"><i class="fa-solid fa-trash"></i></button>' +
+'</div></div></div>';
+}).join('');
+}
+
+function renderTeachers() {
+var grid = byId('teachersGrid'); grid.innerHTML = '';
+db.teachers.forEach(function (t) {
+grid.innerHTML += '<div class="bg-white rounded-2xl p-4 shadow-sm border flex items-start gap-3"><div class="w-11 h-11 rounded-full bg-navy-900 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-user-tie"></i></div><div class="flex-1"><div class="flex justify-between"><h4 class="font-bold text-sm">' + t.name + '</h4><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (t.status === 'Present' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') + '">' + t.status + '</span></div><p class="text-xs text-emerald-700 font-semibold">' + t.designation + '</p><p class="text-xs text-slate-600 mt-1">' + t.subject + '</p><p class="text-[11px] text-slate-500 mt-1">' + t.qual + ' • ' + t.phone + (isAdminLoggedIn ? ' <button type="button" data-t-del="' + t.id + '" class="text-red-500 ml-2"><i class="fa-solid fa-trash"></i></button>' : '') + '</p></div></div>';
+});
+}
+
+function renderDailyUpdates() {
+var cls = byId('dailyClassSelect').value;
+var tasks = db.homework.filter(function (h) { return cls === 'all' || h.class === cls; });
+byId('homeworkList').innerHTML = tasks.length
+? tasks.map(function (t) { return '<div class="bg-slate-50 p-3 rounded-xl border flex justify-between items-center"><div><span class="px-2 py-0.5 rounded bg-navy-900 text-white text-[11px] font-bold mr-2">' + t.subject + ' (' + t.class + ')</span>' + t.task + '</div>' + (isAdminLoggedIn ? '<button type="button" data-h-del="' + t.id + '" class="text-red-500"><i class="fa-solid fa-trash"></i></button>' : '') + '</div>'; }).join('')
+: '<p class="text-xs text-slate-500">No homework for this class.</p>';
+byId('attendanceList').innerHTML = db.fees.filter(function (s) { return cls === 'all' || s.class === cls; }).map(function (s) {
+return '<div class="py-3 flex justify-between items-center gap-2"><div><strong class="text-sm">' + s.name + '</strong> <span class="text-xs text-slate-500">(' + s.class + ')</span><p class="text-xs text-slate-600">' + (s.performance || '') + '</p></div><div class="flex items-center gap-2"><span class="px-2.5 py-1 rounded-full text-xs font-bold ' + (s.attendance === 'Present' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') + '">' + (s.attendance || 'Present') + '</span>' + (isAdminLoggedIn ? '<button type="button" data-att-id="' + s.id + '" class="px-2.5 py-1 rounded bg-slate-100 text-xs font-semibold">Change</button>' : '') + '</div></div>';
+}).join('');
+}
+
+function renderAll() {
+populateClassSelects();
+renderLogos();
+byId('statFees').innerText = db.fees.length;
+byId('statTeachers').innerText = db.teachers.length;
+byId('statAdmissions').innerText = db.students.length;
+byId('statResults').innerText = db.results.length;
+filterFeeStudents();
+renderFeeLedger();
+renderFeeSlip();
+populateResultDropdown();
+renderMasterResultSheet();
+renderReportCard();
+renderAdmissions();
+renderStudentsDirectory();
+renderTeachers();
+renderDailyUpdates();
+}
+
+function setStudentClass(stuId, newCls) {
+var s = db.students.filter(function (x) { return x.id === stuId; })[0];
+if (!s || ALL_CLASSES.indexOf(newCls) === -1) return;
+s.class = newCls;
+db.fees.forEach(function (f) { if (f.studentId === s.id) f.class = newCls; });
+db.results.forEach(function (r) { if (r.studentId === s.id) r.class = newCls; });
+saveDB(); showToast(s.name + ' moved to ' + newCls);
+}
+
+function promoteStudentById(stuId) {
+var s = db.students.filter(function (x) { return x.id === stuId; })[0];
+if (!s) return;
+var nextCls = nextClassName(s.class);
+if (nextCls.indexOf('Graduated') === 0) { showToast(s.name + ' is already in Grade 8'); return; }
+setStudentClass(stuId, nextCls);
+}
+
+function parseExcelResultsRows(rows) {
+var imported = 0;
+rows.forEach(function (row) {
+var keys = Object.keys(row);
+var findVal = function (candidates) {
+for (var i = 0; i < keys.length; i++) { var k = keys[i].trim().toLowerCase(); if (candidates.indexOf(k) !== -1) return row[keys[i]]; }
+return '';
+};
+var roll = String(findVal(['roll', 'roll no', 'roll_no', 'rollno']) || '').trim();
+var name = String(findVal(['name', 'student', 'student name', 'student_name']) || '').trim();
+if (!roll && !name) return;
+var father = String(findVal(['father', 'father name', 'father_name', 'fname']) || '-').trim();
+var clsRaw = String(findVal(['class', 'grade']) || 'Grade 1').trim();
+var cls = ALL_CLASSES.indexOf(clsRaw) !== -1 ? clsRaw : 'Grade 1';
+var typeRaw = String(findVal(['examtype', 'exam_type', 'type', 'exam']) || 'monthly').trim().toLowerCase();
+var type = typeRaw.indexOf('annual') !== -1 ? 'annual' : 'monthly';
+var defaultMax = +(findVal(['max', 'max_marks', 'total_marks']) || (type === 'annual' ? 100 : 50));
+var skipKeys = ['roll', 'roll no', 'roll_no', 'rollno', 'name', 'student', 'student name', 'student_name', 'father', 'father name', 'father_name', 'fname', 'class', 'grade', 'examtype', 'exam_type', 'type', 'exam', 'max', 'max_marks', 'total_marks'];
+var subjects = [];
+keys.forEach(function (k) {
+var kl = k.trim().toLowerCase(); if (skipKeys.indexOf(kl) !== -1) return;
+var rawVal = row[k]; if (rawVal === '' || rawVal === null || rawVal === undefined) return;
+var subName = k.trim(); var subMax = defaultMax;
+var match = subName.match(/^(.+?)\s*\((\d+)\)$/);
+if (match) { subName = match[1].trim(); subMax = +match[2] || defaultMax; }
+var obt = 0;
+if (typeof rawVal === 'string' && rawVal.indexOf('/') !== -1) { var parts = rawVal.split('/'); obt = +parts[0] || 0; subMax = +parts[1] || subMax; }
+else { obt = +rawVal; if (isNaN(obt)) return; }
+subjects.push({ subject: subName, max: subMax, obtained: obt });
+});
+if (!subjects.length) return;
+var stu = db.students.filter(function (x) { return String(x.roll).trim() === roll && x.name.toLowerCase() === name.toLowerCase(); })[0];
+if (!stu) { stu = { id: uid(), roll: roll, name: name, father: father, class: cls, phone: '-', bform: '-', source: 'Excel Import', session: '2026-27' }; db.students.push(stu); }
+else stu.class = cls;
+var existingIdx = -1;
+for (var j = 0; j < db.results.length; j++) { if (String(db.results[j].roll).trim() === roll && db.results[j].type === type && db.results[j].class === cls) { existingIdx = j; break; } }
+var rec = { id: existingIdx !== -1 ? db.results[existingIdx].id : uid(), studentId: stu.id, roll: roll, name: name, father: father, class: cls, type: type, subjects: subjects };
+if (existingIdx !== -1) db.results[existingIdx] = rec; else db.results.push(rec);
+imported++;
+});
+return imported;
+}
+
+function bindEvents() {
+populateClassSelects();
+var hwDate = byId('hwDate'); if (hwDate) hwDate.value = new Date().toISOString().split('T')[0];
+resetSubjectRows();
+
+byId('btnRoleParent').addEventListener('click', function () { applyRoleUI('parent'); });
+byId('btnRoleAdmin').addEventListener('click', function () { if (isAdminLoggedIn) applyRoleUI('admin'); else openAdminLogin(); });
+byId('logoutBtn').addEventListener('click', function () { isAdminLoggedIn = false; applyRoleUI('parent'); showToast('Logged out'); });
+byId('settingsBtn').addEventListener('click', function () { var m = byId('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); });
+byId('closeSettingsBtn').addEventListener('click', function () { var m = byId('settingsModal'); m.classList.add('hidden'); m.classList.remove('flex'); });
+byId('closeLoginBtn').addEventListener('click', closeAdminLogin);
+byId('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+byId('confirmYesBtn').addEventListener('click', function () { if (pendingConfirm) pendingConfirm(); closeConfirmModal(); });
+
+byId('adminLoginForm').addEventListener('submit', function (e) {
+e.preventDefault();
+if (byId('adminPasswordInput').value === db.adminPassword) { isAdminLoggedIn = true; closeAdminLogin(); applyRoleUI('admin'); showToast('Admin unlocked'); }
+else { byId('loginErrorMsg').classList.remove('hidden'); }
+});
+
+byId('settingsForm').addEventListener('submit', function (e) {
+e.preventDefault();
+var cur = byId('currentPwdInput').value, next = byId('newPwdInput').value.trim(), err = byId('settingsErrorMsg');
+if (cur !== db.adminPassword) { err.innerText = 'Current password is incorrect.'; err.classList.remove('hidden'); return; }
+db.adminPassword = next; saveDB(); byId('settingsModal').classList.add('hidden'); byId('settingsModal').classList.remove('flex'); showToast('Password updated');
+});
+
+byId('logoUploadInput').addEventListener('change', function (e) {
+var file = e.target.files && e.target.files[0]; if (!file) return;
+var r = new FileReader(); r.onload = function () { db.customLogo = r.result; saveDB(); showToast('School logo updated'); }; r.readAsDataURL(file);
+});
+byId('exportBackupBtn').addEventListener('click', function () {
+var b = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'siachen_school_backup.json'; a.click();
+});
+byId('importBackupInput').addEventListener('change', function (e) {
+var file = e.target.files && e.target.files[0]; if (!file) return;
+var r = new FileReader(); r.onload = function () {
+try { db = Object.assign(cloneDefaultDB(), JSON.parse(r.result)); db.fees = (db.fees || []).map(normalizeFee); db.results = (db.results || []).map(normalizeResult); linkStudentsFromRecords(db); selectedFeeDocId = db.fees[0] ? db.fees[0].id : null; saveDB(); showToast('Backup restored'); } catch (err) { showToast('Invalid backup file'); }
+}; r.readAsText(file);
+});
+byId('resetDemoBtn').addEventListener('click', function () {
+openConfirm('Reset all local records to default?', function () { db = cloneDefaultDB(); selectedFeeDocId = db.fees[0].id; saveDB(); showToast('Default data restored'); });
+});
+
+byId('downloadTemplateBtn').addEventListener('click', function () {
+var csv = 'Roll,Name,Father,Class,ExamType,English (100),Urdu (100),Mathematics (100),General Science (100)\n103,Ali Raza,Karim Dad,Grade 6,monthly,82,78,90,85\n';
+var b = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'results_template.csv'; a.click();
+});
+byId('importExcelResultsInput').addEventListener('change', function (e) {
+if (!isAdminLoggedIn) return;
+var file = e.target.files && e.target.files[0]; if (!file) return;
+var reader = new FileReader();
+reader.onload = function (ev) {
+try {
+if (typeof XLSX === 'undefined') { showToast('Excel library failed to load'); return; }
+var wb = XLSX.read(ev.target.result, { type: 'array' });
+var rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+var count = parseExcelResultsRows(rows);
+saveDB(); showToast(count + ' student result(s) imported');
+} catch (err) { showToast('Could not read Excel file'); }
+e.target.value = '';
+};
+reader.readAsArrayBuffer(file);
+});
+
+byId('feePaymentEditorForm').addEventListener('submit', function (e) {
+e.preventDefault(); if (!isAdminLoggedIn) return;
+for (var i = 0; i < db.fees.length; i++) {
+if (db.fees[i].id === selectedFeeDocId) {
+var f = db.fees[i];
+f.arrears = Math.max(0, +byId('editArrears').value || 0);
+f.status = byId('editStatus').value;
+f.paidAmount = Math.max(0, +byId('editPaidAmount').value || 0);
+f.paid = f.status === 'paid';
+f.paymentMethod = byId('editMethod').value;
+f.paymentDate = byId('editPayDate').value;
+f.paymentNote = byId('editNote').value.trim();
+saveDB(); showToast('Arrears & payment details saved'); break;
+}
+}
+});
+
+byId('ledgerMonthFilter').addEventListener('change', renderFeeLedger);
+byId('ledgerStatusFilter').addEventListener('change', renderFeeLedger);
+byId('addSubjectRowBtn').addEventListener('click', function () { addSubjectRow('', 100, ''); });
+byId('masterClassSelect').addEventListener('change', renderMasterResultSheet);
+byId('printMasterSheetBtn').addEventListener('click', function () { window.print(); });
+byId('studentClassFilter').addEventListener('change', renderStudentsDirectory);
+byId('studentSearchInput').addEventListener('input', renderStudentsDirectory);
+byId('studentsDirectoryList').addEventListener('change', function (e) { var sel = e.target.closest('select[data-change-class-id]'); if (sel && isAdminLoggedIn) setStudentClass(sel.dataset.changeClassId, sel.value); });
+byId('promoteClassBtn').addEventListener('click', function () {
+if (!isAdminLoggedIn) return; var cls = byId('studentClassFilter').value;
+if (cls === 'all') { showToast('Select a specific class to promote'); return; }
+var targets = db.students.filter(function (s) { return s.class === cls; });
+if (!targets.length) { showToast('No students in ' + cls); return; }
+openConfirm('Promote all ' + targets.length + ' students from ' + cls + ' to ' + nextClassName(cls) + '?', function () { targets.forEach(function (s) { promoteStudentById(s.id); }); });
+});
+
+byId('feeSearchInput').addEventListener('input', function () { filterFeeStudents(); renderFeeLedger(); });
+byId('feeRollSearchInput').addEventListener('input', function () { filterFeeStudents(); renderFeeLedger(); });
+byId('feeClassFilter').addEventListener('change', function () { filterFeeStudents(); renderFeeLedger(); });
+byId('feeStatusFilter').addEventListener('change', function () { filterFeeStudents(); renderFeeLedger(); });
+byId('dailyClassSelect').addEventListener('change', renderDailyUpdates);
+byId('resultClassFilter').addEventListener('change', function () { populateResultDropdown(); renderReportCard(); });
+byId('resultRollSearchInput').addEventListener('input', function () { populateResultDropdown(); renderReportCard(); });
+byId('resultStudentSelect').addEventListener('change', renderReportCard);
+
+byId('printSlipBtn').addEventListener('click', function () { window.print(); });
+byId('printResultBtn').addEventListener('click', function () { window.print(); });
+byId('shareSlipBtn').addEventListener('click', function () {
+var s = db.fees.filter(function (x) { return x.id === selectedFeeDocId; })[0] || db.fees[0]; if (!s) return;
+var msg = 'Siachen Public School Saltoro\n' + s.name + ' (' + s.class + ' - ' + (s.month || '') + ') - Balance: PKR ' + feeBalance(s) + ' (' + (s.status || 'unpaid').toUpperCase() + ')';
+if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg);
+showToast('Copied for WhatsApp');
+});
+byId('toggleFeeStatusBtn').addEventListener('click', function () {
+if (!isAdminLoggedIn) return;
+for (var i = 0; i < db.fees.length; i++) {
+if (db.fees[i].id === selectedFeeDocId) {
+var f = db.fees[i];
+var gross = (+f.tuition || 0) + (+f.fund || 0) + (+f.arrears || 0);
+f.status = 'paid'; f.paid = true; f.paidAmount = gross;
+f.paymentDate = f.paymentDate || new Date().toISOString().split('T')[0];
+saveDB(); showToast('Marked as Full Paid'); break;
+}
+}
+});
+byId('deleteFeeBtn').addEventListener('click', function () { if (!isAdminLoggedIn) return; openConfirm('Delete selected fee slip?', function () { db.fees = db.fees.filter(function (x) { return x.id !== selectedFeeDocId; }); selectedFeeDocId = db.fees[0] ? db.fees[0].id : null; saveDB(); }); });
+byId('deleteResultBtn').addEventListener('click', function () { if (!isAdminLoggedIn) return; openConfirm('Delete result?', function () { db.results = db.results.filter(function (x) { return x.id !== byId('resultStudentSelect').value; }); saveDB(); }); });
+
+byId('btnExamMonthly').addEventListener('click', function () { currentExamType = 'monthly'; byId('btnExamMonthly').className = 'px-3 py-1 rounded-lg bg-navy-900 text-white'; byId('btnExamAnnual').className = 'px-3 py-1 rounded-lg text-slate-600'; populateResultDropdown(); renderMasterResultSheet(); renderReportCard(); });
+byId('btnExamAnnual').addEventListener('click', function () { currentExamType = 'annual'; byId('btnExamAnnual').className = 'px-3 py-1 rounded-lg bg-navy-900 text-white'; byId('btnExamMonthly').className = 'px-3 py-1 rounded-lg text-slate-600'; populateResultDropdown(); renderMasterResultSheet(); renderReportCard(); });
+
+byId('newFeeForm').addEventListener('submit', function (e) {
+e.preventDefault(); if (!isAdminLoggedIn) return;
+var roll = byId('fRoll').value.trim(), name = byId('fName').value.trim(), father = byId('fFather').value.trim(), cls = byId('fClass').value;
+var stu = db.students.filter(function (x) { return x.roll === roll && x.name.toLowerCase() === name.toLowerCase(); })[0];
+if (!stu) { stu = { id: uid(), roll: roll, name: name, father: father, class: cls, phone: '-', bform: '-', source: 'Existing', session: '2026-27' }; db.students.push(stu); }
+var item = normalizeFee({ id: uid(), studentId: stu.id, roll: roll, name: name, father: father, class: cls, tuition: +byId('fTuition').value, fund: +byId('fFund').value, arrears: +byId('fArrears').value, month: byId('fMonth').value, status: 'unpaid', paidAmount: 0, paid: false, attendance: 'Present', performance: 'New entry.' });
+db.fees.push(item); selectedFeeDocId = item.id; e.target.reset(); toggleForm('newFeeForm'); saveDB(); showToast('Fee slip saved');
+});
+
+byId('newResultForm').addEventListener('submit', function (e) {
+e.preventDefault(); if (!isAdminLoggedIn) return;
+var rows = document.querySelectorAll('#subjectRowsContainer .subject-row'); var subjects = [];
+for (var i = 0; i < rows.length; i++) {
+var name = rows[i].querySelector('.sub-name').value.trim(); var max = +rows[i].querySelector('.sub-max').value || 100; var obt = +rows[i].querySelector('.sub-obt').value || 0;
+if (name) subjects.push({ subject: name, max: max, obtained: obt });
+}
+if (!subjects.length) { showToast('Add at least one book'); return; }
+var roll = byId('rRoll').value.trim(), sname = byId('rName').value.trim(), father = byId('rFather').value.trim(), cls = byId('rClass').value;
+var stu = db.students.filter(function (x) { return x.roll === roll && x.name.toLowerCase() === sname.toLowerCase(); })[0];
+if (!stu) { stu = { id: uid(), roll: roll, name: sname, father: father, class: cls, phone: '-', bform: '-', source: 'Existing', session: '2026-27' }; db.students.push(stu); }
+var newRec = { id: uid(), studentId: stu.id, roll: roll, name: sname, father: father, class: cls, type: byId('rType').value, subjects: subjects };
+db.results.push(newRec); currentExamType = newRec.type;
+byId('btnExamMonthly').className = currentExamType === 'monthly' ? 'px-3 py-1 rounded-lg bg-navy-900 text-white' : 'px-3 py-1 rounded-lg text-slate-600';
+byId('btnExamAnnual').className = currentExamType === 'annual' ? 'px-3 py-1 rounded-lg bg-navy-900 text-white' : 'px-3 py-1 rounded-lg text-slate-600';
+e.target.reset(); resetSubjectRows(); toggleForm('newResultForm'); saveDB(); byId('resultStudentSelect').value = newRec.id; renderReportCard(); showToast('Saved to class result sheet');
+});
+
+byId('admissionForm').addEventListener('submit', function (e) {
+e.preventDefault();
+db.admissions.push({ id: uid(), name: byId('admName').value.trim(), father: byId('admFather').value.trim(), class: byId('admClass').value, phone: byId('admPhone').value.trim(), bform: byId('admBform').value.trim() || '-', status: 'Pending' });
+e.target.reset(); saveDB(); showToast('Application submitted');
+});
+
+byId('newTeacherForm').addEventListener('submit', function (e) { e.preventDefault(); if (!isAdminLoggedIn) return; db.teachers.push({ id: uid(), name: byId('tName').value, designation: byId('tDesignation').value, subject: byId('tSubject').value, qual: byId('tQual').value, phone: byId('tPhone').value, status: byId('tStatus').value }); e.target.reset(); toggleForm('newTeacherForm'); saveDB(); });
+byId('newHomeworkForm').addEventListener('submit', function (e) { e.preventDefault(); if (!isAdminLoggedIn) return; db.homework.push({ id: uid(), class: byId('hwClass').value, subject: byId('hwSubject').value, date: byId('hwDate').value, task: byId('hwTask').value }); e.target.reset(); byId('hwDate').value = new Date().toISOString().split('T')[0]; toggleForm('newHomeworkForm'); saveDB(); });
+
+document.addEventListener('click', function (e) {
+var rmBtn = e.target.closest('.remove-sub-btn');
+if (rmBtn) { var row = rmBtn.closest('.subject-row'); if (document.querySelectorAll('#subjectRowsContainer .subject-row').length > 1 && row) row.remove(); return; }
+var target = e.target.closest('button'); if (!target) return;
+if (target.dataset.tab) switchTab(target.dataset.tab);
+else if (target.dataset.toggleForm) toggleForm(target.dataset.toggleForm);
+else if (target.dataset.selectFee) { selectedFeeDocId = target.dataset.selectFee; renderFeeSlip(); filterFeeStudents(); renderFeeLedger(); byId('feeSlipCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+else if (target.dataset.viewCard) { byId('resultStudentSelect').value = target.dataset.viewCard; renderReportCard(); byId('reportCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+else if (target.dataset.admApprove) {
+var adm = db.admissions.filter(function (x) { return x.id === target.dataset.admApprove; })[0];
+if (adm) {
+adm.status = 'Approved'; var rollNo = String(200 + db.students.length + 1);
+var stu = { id: uid(), roll: rollNo, name: adm.name, father: adm.father, class: adm.class, phone: adm.phone, bform: adm.bform, source: 'New Admission', session: '2026-27' };
+db.students.push(stu);
+var fee = normalizeFee({ id: uid(), studentId: stu.id, roll: rollNo, name: adm.name, father: adm.father, class: adm.class, tuition: 1200, fund: 200, arrears: 0, month: 'January 2027', status: 'unpaid', paidAmount: 0, paid: false, attendance: 'Present', performance: 'Newly admitted.' });
+db.fees.push(fee); selectedFeeDocId = fee.id; saveDB(); showToast(adm.name + ' enrolled with Fee Slip');
+}
+}
+else if (target.dataset.admDel) { db.admissions = db.admissions.filter(function (x) { return x.id !== target.dataset.admDel; }); saveDB(); }
+else if (target.dataset.openFee) { selectedFeeDocId = target.dataset.openFee; switchTab('fees'); renderFeeSlip(); filterFeeStudents(); renderFeeLedger(); }
+else if (target.dataset.openResult) { var res = db.results.filter(function (r) { return r.id === target.dataset.openResult; })[0]; if (res) { currentExamType = res.type; switchTab('results'); populateResultDropdown(); byId('resultStudentSelect').value = res.id; renderMasterResultSheet(); renderReportCard(); } }
+else if (target.dataset.promoteStudent) { promoteStudentById(target.dataset.promoteStudent); }
+else if (target.dataset.deleteStudent) {
+var sid = target.dataset.deleteStudent; var st = db.students.filter(function (x) { return x.id === sid; })[0];
+openConfirm('Delete ' + (st ? st.name : 'this student') + ' and linked fee/result records?', function () {
+db.students = db.students.filter(function (x) { return x.id !== sid; });
+db.fees = db.fees.filter(function (x) { return x.studentId !== sid; });
+db.results = db.results.filter(function (x) { return x.studentId !== sid; });
+if (!db.fees.some(function (x) { return x.id === selectedFeeDocId; })) selectedFeeDocId = db.fees[0] ? db.fees[0].id : null;
+saveDB(); showToast('Student deleted');
+});
+}
+else if (target.dataset.tDel) { db.teachers = db.teachers.filter(function (x) { return x.id !== target.dataset.tDel; }); saveDB(); }
+else if (target.dataset.hDel) { db.homework = db.homework.filter(function (x) { return x.id !== target.dataset.hDel; }); saveDB(); }
+else if (target.dataset.attId) { var o = ['Present', 'Absent', 'On Leave']; for (var j = 0; j < db.fees.length; j++) if (db.fees[j].id === target.dataset.attId) { db.fees[j].attendance = o[(o.indexOf(db.fees[j].attendance || 'Present') + 1) % o.length]; saveDB(); break; } }
+});
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { bindEvents(); renderAll(); });
+else { bindEvents(); renderAll(); }
+})();
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function () {
+var LOCAL_DB_KEY = "sps_saltoro_local_db_v11";
+var CLOUD_REF_PATH = "spss_saltoro/db_v1";
+var firebaseConfig = {
+apiKey: "AIzaSyBIL5rg_V6x8m6zbpUVLQ2IsJgcJ7n52Jk",
+authDomain: "siachen-public-school.firebaseapp.com",
+databaseURL: "https://siachen-public-school-default-rtdb.firebaseio.com",
+projectId: "siachen-public-school",
+storageBucket: "siachen-public-school.firebasestorage.app",
+messagingSenderId: "420799729303",
+appId: "1:420799729303:web:aa8844573f5e58225e23d2",
+measurementId: "G-3GHL1TK8CK"
+};
+
+if (!firebase.apps.length) {
+firebase.initializeApp(firebaseConfig);
+}
+var rtdb = firebase.database();
+var lastCloudJson = "";
+
+var origSetItem = localStorage.setItem.bind(localStorage);
+localStorage.setItem = function (key, value) {
+origSetItem(key, value);
+if (key === LOCAL_DB_KEY && value !== lastCloudJson) {
+lastCloudJson = value;
+try {
+rtdb.ref(CLOUD_REF_PATH).set(JSON.parse(value)).catch(function (err) {
+console.error("Firebase save error:", err);
+});
+} catch (e) {
+rtdb.ref(CLOUD_REF_PATH).set(value).catch(function (err) {
+console.error("Firebase save error:", err);
+});
+}
+}
+};
+
+rtdb.ref(CLOUD_REF_PATH).on("value", function (snap) {
+var val = snap.val();
+if (val === null || val === undefined) return;
+var serialized = typeof val === "string" ? val : JSON.stringify(val);
+if (serialized === localStorage.getItem(LOCAL_DB_KEY)) return;
+lastCloudJson = serialized;
+origSetItem(LOCAL_DB_KEY, serialized);
+});
+})();
+</script>
+</body>
+</html>
