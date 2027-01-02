@@ -140,6 +140,35 @@ Import Backup
 <button type="button" id="logoutBtn" class="admin-only hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-400/30 items-center gap-1 transition">
 <i class="fa-solid fa-right-from-bracket text-[10px]"></i><span>Logout</span>
 </button>
+<div class="relative">
+  <button type="button" id="menuDropdownBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy-800 hover:bg-slate-700 text-emerald-300 border border-white/10 transition">
+    <i class="fa-solid fa-bars text-[10px]"></i><span>Menu</span><i class="fa-solid fa-chevron-down text-[9px]"></i>
+  </button>
+  <div id="menuDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-50 text-xs font-semibold">
+    <button type="button" data-tab="home" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2 text-navy-900">
+      <i class="fa-solid fa-house text-emerald-600 w-4"></i><span>Home & Principal Msg</span>
+    </button>
+    <button type="button" data-tab="fees" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2">
+      <i class="fa-solid fa-file-invoice-dollar text-emerald-600 w-4"></i><span>Fee Slips & Ledger</span>
+    </button>
+    <button type="button" data-tab="results" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2">
+      <i class="fa-solid fa-award text-emerald-600 w-4"></i><span>Exam Results</span>
+    </button>
+    <button type="button" data-tab="admissions" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2">
+      <i class="fa-solid fa-user-plus text-emerald-600 w-4"></i><span>Admissions</span>
+    </button>
+    <button type="button" data-tab="teachers" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2">
+      <i class="fa-solid fa-chalkboard-user text-emerald-600 w-4"></i><span>Teachers</span>
+    </button>
+    <button type="button" data-tab="daily" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2">
+      <i class="fa-solid fa-book-open-reader text-emerald-600 w-4"></i><span>Daily Updates</span>
+    </button>
+    <div class="border-t border-slate-100 my-1"></div>
+    <button type="button" id="dropdownSettingsBtn" class="admin-only hidden w-full text-left px-4 py-2 hover:bg-emerald-50 items-center gap-2 text-emerald-700">
+      <i class="fa-solid fa-gear w-4"></i><span>Admin Settings</span>
+    </button>
+  </div>
+</div>
 <span id="roleBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-700 text-slate-200 shadow">
 <i class="fa-solid fa-users text-[10px]"></i><span>Parent Portal</span>
 </span>
@@ -184,8 +213,81 @@ Import Backup
 </div>
 </section>
 
+<!-- TAB 0: HOME -->
+<section id="tab-home" class="tab-content animate-fade-in space-y-4">
+  <div class="bg-gradient-to-br from-navy-900 via-navy-800 to-emerald-900 text-white rounded-2xl p-5 shadow-lg border border-emerald-500/30">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+      <div>
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">Welcome to SPS Saltoro</span>
+        <h2 class="text-lg sm:text-xl font-extrabold mt-1.5">Principal’s Message for Students & Parents</h2>
+      </div>
+      <div class="text-xs text-emerald-200 font-medium">
+        <i class="fa-solid fa-mountain-sun mr-1"></i>High-Altitude Excellence
+      </div>
+    </div>
+    <blockquote class="mt-3 text-xs sm:text-sm leading-relaxed text-slate-100 italic">
+      “Dear Parents and Beloved Students, education in the serene valleys of Saltoro is not merely about books—it is about character, courage, curiosity, and service. At Siachen Public School Saltoro, we partner with families to nurture confident learners from Nursery to Grade 8. Together, let us build discipline at home, kindness in every classroom, and lifelong pride in our heritage.”
+    </blockquote>
+    <div class="mt-3 flex items-center justify-between text-xs text-emerald-300 font-semibold">
+      <span>— Principal, Siachen Public School Saltoro</span>
+      <span>Session 2026–2027</span>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+    <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2 border-b pb-2">
+      <i class="fa-solid fa-school text-emerald-600"></i>
+      <span>School Information & Overview</span>
+    </h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+        <p class="text-slate-500 font-medium">Location</p>
+        <p class="font-bold text-navy-900 mt-0.5">Saltoro, Ghanche, Gilgit-Baltistan</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+        <p class="text-slate-500 font-medium">Classes Offered</p>
+        <p class="font-bold text-navy-900 mt-0.5">Nursery, Prep & Grade 1 – Grade 8</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+        <p class="text-slate-500 font-medium">Contact & Helpline</p>
+        <p class="font-bold text-navy-900 mt-0.5">Tel: 05816-450123</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+        <p class="text-slate-500 font-medium">School Timings</p>
+        <p class="font-bold text-navy-900 mt-0.5">Mon–Sat (Seasonal Schedule)</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+        <p class="text-slate-500 font-medium">Assessments</p>
+        <p class="font-bold text-navy-900 mt-0.5">Monthly Tests & Annual Exams</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+        <p class="text-slate-500 font-medium">Fee & Records</p>
+        <p class="font-bold text-navy-900 mt-0.5">Digital Challans & Live Cloud Sync</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+    <button type="button" data-tab="fees" class="bg-white hover:bg-emerald-50/60 border border-slate-200 rounded-2xl p-3.5 text-left shadow-sm transition">
+      <i class="fa-solid fa-file-invoice-dollar text-emerald-600 text-base"></i>
+      <p class="font-bold text-navy-900 text-xs mt-1.5">Check Fee Challan</p>
+      <p class="text-[11px] text-slate-500">Tuition, dues & balance</p>
+    </button>
+    <button type="button" data-tab="results" class="bg-white hover:bg-emerald-50/60 border border-slate-200 rounded-2xl p-3.5 text-left shadow-sm transition">
+      <i class="fa-solid fa-award text-amber-600 text-base"></i>
+      <p class="font-bold text-navy-900 text-xs mt-1.5">View Report Cards</p>
+      <p class="text-[11px] text-slate-500">Monthly & annual results</p>
+    </button>
+    <button type="button" data-tab="admissions" class="bg-white hover:bg-emerald-50/60 border border-slate-200 rounded-2xl p-3.5 text-left shadow-sm transition">
+      <i class="fa-solid fa-user-plus text-blue-600 text-base"></i>
+      <p class="font-bold text-navy-900 text-xs mt-1.5">Apply for Admission</p>
+      <p class="text-[11px] text-slate-500">Online student form</p>
+    </button>
+  </div>
+</section>
+
 <!-- TAB 1: FEES -->
-<section id="tab-fees" class="tab-content animate-fade-in space-y-4">
+<section id="tab-fees" class="tab-content hidden animate-fade-in space-y-4">
 <div class="flex items-center justify-between flex-wrap gap-2">
 <h2 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i><span>Fee Slips, Arrears & Month-Wise Ledger</span></h2>
 <button type="button" data-toggle-form="newFeeForm" class="admin-only hidden bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold items-center gap-1.5 shadow no-print">
@@ -608,12 +710,13 @@ Import Backup
 </main>
 
 <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-3xl lg:max-w-5xl bg-white border-t border-slate-200 shadow-2xl z-40 no-print">
-<div class="grid grid-cols-5 h-16">
-<button type="button" data-tab="fees" id="nav-fees" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-600 font-bold"><i class="fa-solid fa-file-invoice-dollar text-lg"></i><span class="text-[10px]">Fees</span></button>
-<button type="button" data-tab="results" id="nav-results" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-award text-lg"></i><span class="text-[10px]">Results</span></button>
-<button type="button" data-tab="admissions" id="nav-admissions" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-user-plus text-lg"></i><span class="text-[10px]">Admissions</span></button>
-<button type="button" data-tab="teachers" id="nav-teachers" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-chalkboard-user text-lg"></i><span class="text-[10px]">Teachers</span></button>
-<button type="button" data-tab="daily" id="nav-daily" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-book-open-reader text-lg"></i><span class="text-[10px]">Updates</span></button>
+<div class="grid grid-cols-6 h-16">
+<button type="button" data-tab="home" id="nav-home" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-600 font-bold"><i class="fa-solid fa-house text-base"></i><span class="text-[10px]">Home</span></button>
+<button type="button" data-tab="fees" id="nav-fees" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-file-invoice-dollar text-base"></i><span class="text-[10px]">Fees</span></button>
+<button type="button" data-tab="results" id="nav-results" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-award text-base"></i><span class="text-[10px]">Results</span></button>
+<button type="button" data-tab="admissions" id="nav-admissions" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-user-plus text-base"></i><span class="text-[10px]">Admissions</span></button>
+<button type="button" data-tab="teachers" id="nav-teachers" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-chalkboard-user text-base"></i><span class="text-[10px]">Teachers</span></button>
+<button type="button" data-tab="daily" id="nav-daily" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500"><i class="fa-solid fa-book-open-reader text-base"></i><span class="text-[10px]">Updates</span></button>
 </div>
 </nav>
 </div>
@@ -862,6 +965,29 @@ clearTimeout(showToast._timer);
 showToast._timer = setTimeout(function () { t.classList.add('hidden'); }, 2800);
 }
 
+function safePrintElement(elementId, title) {
+var area = byId(elementId) || document.querySelector('.printable-area');
+try {
+window.print();
+} catch (e) {
+if (area) {
+var w = window.open('', '_blank');
+if (w) {
+w.document.write(
+'<!DOCTYPE html><html><head><title>' + (title || 'Print') + '</title>' +
+'<style>body{font-family:Inter,Arial,sans-serif;padding:12px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:6px;font-size:12px;}.no-print{display:none!important;}</style>' +
+'</head><body>' + area.outerHTML + '</body></html>'
+);
+w.document.close();
+w.focus();
+w.print();
+return;
+}
+}
+showToast('Print not supported in this app. Use Copy for WhatsApp.');
+}
+}
+
 function addSubjectRow(nameVal, maxVal, obtVal) {
 var wrap = byId('subjectRowsContainer');
 var row = document.createElement('div');
@@ -929,9 +1055,11 @@ var el = adminEls[i];
 if (unlocked) {
 if (el.tagName !== 'FORM' || el.id === 'feePaymentEditorForm') el.classList.remove('hidden');
 if (el.id === 'settingsBtn' || el.id === 'logoutBtn') el.classList.add('inline-flex');
+if (el.id === 'dropdownSettingsBtn') el.classList.add('flex');
 } else {
 el.classList.add('hidden');
 el.classList.remove('inline-flex');
+el.classList.remove('flex');
 }
 }
 renderAll();
@@ -1237,6 +1365,29 @@ populateClassSelects();
 var hwDate = byId('hwDate'); if (hwDate) hwDate.value = new Date().toISOString().split('T')[0];
 resetSubjectRows();
 
+var menuBtn = byId('menuDropdownBtn');
+var menuDrop = byId('menuDropdown');
+if (menuBtn && menuDrop) {
+menuBtn.addEventListener('click', function (e) {
+e.stopPropagation();
+menuDrop.classList.toggle('hidden');
+});
+document.addEventListener('click', function (e) {
+if (!e.target.closest('#menuDropdownBtn') && !e.target.closest('#menuDropdown')) {
+menuDrop.classList.add('hidden');
+}
+});
+}
+var dropSettings = byId('dropdownSettingsBtn');
+if (dropSettings) {
+dropSettings.addEventListener('click', function () {
+if (menuDrop) menuDrop.classList.add('hidden');
+var m = byId('settingsModal');
+m.classList.remove('hidden');
+m.classList.add('flex');
+});
+}
+
 document.querySelectorAll('.new-fee-calc').forEach(function (inp) {
 inp.addEventListener('input', refreshNewFeePreview);
 inp.addEventListener('change', refreshNewFeePreview);
@@ -1330,7 +1481,9 @@ byId('ledgerMonthFilter').addEventListener('change', renderFeeLedger);
 byId('ledgerStatusFilter').addEventListener('change', renderFeeLedger);
 byId('addSubjectRowBtn').addEventListener('click', function () { addSubjectRow('', 100, ''); });
 byId('masterClassSelect').addEventListener('change', renderMasterResultSheet);
-byId('printMasterSheetBtn').addEventListener('click', function () { window.print(); });
+byId('printMasterSheetBtn').addEventListener('click', function () {
+safePrintElement('tab-results', 'Class Result Sheet');
+});
 byId('studentClassFilter').addEventListener('change', renderStudentsDirectory);
 byId('studentSearchInput').addEventListener('input', renderStudentsDirectory);
 byId('studentsDirectoryList').addEventListener('change', function (e) { var sel = e.target.closest('select[data-change-class-id]'); if (sel && isAdminLoggedIn) setStudentClass(sel.dataset.changeClassId, sel.value); });
@@ -1351,8 +1504,12 @@ byId('resultClassFilter').addEventListener('change', function () { populateResul
 byId('resultRollSearchInput').addEventListener('input', function () { populateResultDropdown(); renderReportCard(); });
 byId('resultStudentSelect').addEventListener('change', renderReportCard);
 
-byId('printSlipBtn').addEventListener('click', function () { window.print(); });
-byId('printResultBtn').addEventListener('click', function () { window.print(); });
+byId('printSlipBtn').addEventListener('click', function () {
+safePrintElement('feeSlipCard', 'Fee Slip');
+});
+byId('printResultBtn').addEventListener('click', function () {
+safePrintElement('reportCard', 'Report Card');
+});
 byId('shareSlipBtn').addEventListener('click', function () {
 var raw = db.fees.filter(function (x) { return x.id === selectedFeeDocId; })[0] || db.fees[0]; if (!raw) return;
 var s = normalizeFee(raw);
@@ -1428,7 +1585,7 @@ document.addEventListener('click', function (e) {
 var rmBtn = e.target.closest('.remove-sub-btn');
 if (rmBtn) { var row = rmBtn.closest('.subject-row'); if (document.querySelectorAll('#subjectRowsContainer .subject-row').length > 1 && row) row.remove(); return; }
 var target = e.target.closest('button'); if (!target) return;
-if (target.dataset.tab) switchTab(target.dataset.tab);
+if (target.dataset.tab) { switchTab(target.dataset.tab); if (menuDrop) menuDrop.classList.add('hidden'); }
 else if (target.dataset.toggleForm) toggleForm(target.dataset.toggleForm);
 else if (target.dataset.selectFee) { selectedFeeDocId = target.dataset.selectFee; renderFeeSlip(); filterFeeStudents(); renderFeeLedger(); byId('feeSlipCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 else if (target.dataset.viewCard) { byId('resultStudentSelect').value = target.dataset.viewCard; renderReportCard(); byId('reportCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
