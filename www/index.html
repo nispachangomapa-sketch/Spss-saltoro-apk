@@ -39,7 +39,8 @@ body * { visibility: hidden; }
 position: absolute; left: 0; top: 0; width: 100%;
 box-shadow: none !important; border: 1px solid #000 !important; background: #fff !important;
 }
-.no-print { display: none !important; }
+.no-print, nav, .bottom-nav, #spsBackupModal { display: none !important; }
+body.sps-printing { background: #fff !important; color: #000 !important; }
 }
 </style>
 </head>
@@ -721,6 +722,23 @@ Import Backup
 </nav>
 </div>
 
+<!-- WebView Fallback Backup JSON Modal -->
+<div id="spsBackupModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;padding:16px;overflow:auto;" class="no-print">
+  <div style="max-width:720px;margin:24px auto;background:#fff;color:#111;border-radius:12px;padding:16px;font-family:sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <strong>Siachen Public School Saltoro — Backup JSON</strong>
+      <button type="button" id="closeSpsBackupModalBtn" class="px-3 py-1 rounded bg-slate-200 text-xs font-bold">بند کریں</button>
+    </div>
+    <textarea id="spsBackupTextarea" rows="12" readonly style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></textarea>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+      <button type="button" id="copySpsBackupBtn" class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-semibold">Copy JSON</button>
+      <button type="button" id="shareSpsBackupBtn" class="px-3 py-1.5 rounded bg-navy-900 text-white text-xs font-semibold">Share Backup</button>
+      <button type="button" id="doneSpsBackupBtn" class="px-3 py-1.5 rounded bg-slate-200 text-slate-800 text-xs font-semibold">Done</button>
+    </div>
+    <p id="spsBackupStatus" style="margin:8px 0 0;font-size:13px;color:#0f766e;"></p>
+  </div>
+</div>
+
 <script>
 (function () {
 var DB_KEY = 'sps_saltoro_local_db_v11';
@@ -965,8 +983,79 @@ clearTimeout(showToast._timer);
 showToast._timer = setTimeout(function () { t.classList.add('hidden'); }, 2800);
 }
 
+/* Backup Modal & WebView Fallback Helpers */
+function openSpsBackupModal(rawJson, statusText) {
+var modal = byId('spsBackupModal');
+var area = byId('spsBackupTextarea');
+var status = byId('spsBackupStatus');
+if (!modal || !area) return;
+try { area.value = JSON.stringify(JSON.parse(rawJson), null, 2); } catch (_) { area.value = rawJson; }
+if (status) status.textContent = statusText || '';
+modal.style.display = 'block';
+}
+function closeSpsBackupModal() {
+var modal = byId('spsBackupModal');
+if (modal) modal.style.display = 'none';
+}
+async function copySpsBackupJson() {
+var area = byId('spsBackupTextarea');
+var status = byId('spsBackupStatus');
+if (!area) return;
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+await navigator.clipboard.writeText(area.value);
+} else {
+area.select();
+document.execCommand('copy');
+}
+if (status) status.textContent = 'JSON کلپ بورڈ میں کاپی ہو گیا ہے۔';
+} catch (_) {
+area.select();
+if (status) status.textContent = 'ٹیکسٹ منتخب ہے؛ دستی طور پر Copy دبائیں۔';
+}
+}
+async function shareSpsBackupJson() {
+var area = byId('spsBackupTextarea');
+var status = byId('spsBackupStatus');
+if (!area) return;
+var fileName = 'spss_saltoro_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+try {
+var file = new File([area.value], fileName, { type: 'application/json' });
+if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+await navigator.share({ title: fileName, files: [file] });
+if (status) status.textContent = 'بیک اپ فائل شئر ہو گئی ہے۔';
+return;
+}
+} catch (_) {}
+await copySpsBackupJson();
+}
+function handleExportBackupSafe() {
+var raw = localStorage.getItem(DB_KEY) || JSON.stringify(db, null, 2);
+var fileName = 'spss_saltoro_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+var downloaded = false;
+try {
+var blob = new Blob([raw], { type: 'application/json' });
+var url = URL.createObjectURL(blob);
+var a = document.createElement('a');
+a.href = url;
+a.download = fileName;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+downloaded = true;
+} catch (_) {}
+openSpsBackupModal(
+raw,
+downloaded
+? 'اگر ڈاؤن لوڈ شروع نہ ہو تو نیچے سے Copy JSON یا Share Backup استعمال کریں۔'
+: 'WebView نے براہِ راست ڈاؤن لوڈ روکا؛ Copy JSON یا Share Backup سے محفوظ کریں۔'
+);
+}
+
 function safePrintElement(elementId, title) {
 var area = byId(elementId) || document.querySelector('.printable-area');
+document.body.classList.add('sps-printing');
 try {
 window.print();
 } catch (e) {
@@ -981,10 +1070,13 @@ w.document.write(
 w.document.close();
 w.focus();
 w.print();
+setTimeout(function () { document.body.classList.remove('sps-printing'); }, 1000);
 return;
 }
 }
-showToast('Print not supported in this app. Use Copy for WhatsApp.');
+showToast('پرنٹ دستیاب نہیں؛ اسکرین شاٹ لیں یا Copy for WhatsApp استعمال کریں۔');
+} finally {
+setTimeout(function () { document.body.classList.remove('sps-printing'); }, 1000);
 }
 }
 
@@ -1300,6 +1392,14 @@ renderTeachers();
 renderDailyUpdates();
 }
 
+window.spsSyncRefresh = function () {
+db = loadDB();
+if (!db.fees.some(function (x) { return x.id === selectedFeeDocId; })) {
+selectedFeeDocId = db.fees[0] ? db.fees[0].id : null;
+}
+renderAll();
+};
+
 function setStudentClass(stuId, newCls) {
 var s = db.students.filter(function (x) { return x.id === stuId; })[0];
 if (!s || ALL_CLASSES.indexOf(newCls) === -1) return;
@@ -1402,6 +1502,11 @@ byId('closeLoginBtn').addEventListener('click', closeAdminLogin);
 byId('confirmCancelBtn').addEventListener('click', closeConfirmModal);
 byId('confirmYesBtn').addEventListener('click', function () { if (pendingConfirm) pendingConfirm(); closeConfirmModal(); });
 
+byId('closeSpsBackupModalBtn').addEventListener('click', closeSpsBackupModal);
+byId('doneSpsBackupBtn').addEventListener('click', closeSpsBackupModal);
+byId('copySpsBackupBtn').addEventListener('click', copySpsBackupJson);
+byId('shareSpsBackupBtn').addEventListener('click', shareSpsBackupJson);
+
 byId('adminLoginForm').addEventListener('submit', function (e) {
 e.preventDefault();
 if (byId('adminPasswordInput').value === db.adminPassword) { isAdminLoggedIn = true; closeAdminLogin(); applyRoleUI('admin'); showToast('Admin unlocked'); }
@@ -1419,10 +1524,7 @@ byId('logoUploadInput').addEventListener('change', function (e) {
 var file = e.target.files && e.target.files[0]; if (!file) return;
 var r = new FileReader(); r.onload = function () { db.customLogo = r.result; saveDB(); showToast('School logo updated'); }; r.readAsDataURL(file);
 });
-byId('exportBackupBtn').addEventListener('click', function () {
-var b = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'siachen_school_backup.json'; a.click();
-});
+byId('exportBackupBtn').addEventListener('click', handleExportBackupSafe);
 byId('importBackupInput').addEventListener('change', function (e) {
 var file = e.target.files && e.target.files[0]; if (!file) return;
 var r = new FileReader(); r.onload = function () {
@@ -1679,6 +1781,9 @@ else { bindEvents(); renderAll(); }
     if (serialized === localStorage.getItem(LOCAL_DB_KEY)) return;
     lastCloudJson = serialized;
     origSetItem(LOCAL_DB_KEY, serialized);
+    if (typeof window.spsSyncRefresh === "function") {
+      window.spsSyncRefresh();
+    }
   });
 })();
 </script>
